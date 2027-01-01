@@ -1,0 +1,17 @@
+{
+  "name": "orbprint",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs",
+    "start": "node production-server.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2"
+  }
+}

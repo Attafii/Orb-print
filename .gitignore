@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist-*/
+*.log
+*.png
+*.zip
+fancy-thumbnails-baked.json
+one-time-thumbnail-bake.mjs
+before-*/
+baseline-v1/
+baseline-v2/
+baseline-v4/
+baseline-v3/
+*.sha256

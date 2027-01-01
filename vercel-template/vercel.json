@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
+  "buildCommand": "node -e \"require('node:fs').mkdirSync('public',{recursive:true});require('node:fs').writeFileSync('public/robots.txt','User-agent: *\\nDisallow: /\\n')\"",
+  "regions": [
+    "fra1"
+  ],
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 15,
+      "includeFiles": "{index.html,style.css,app.mjs,core.mjs,glass.mjs,glass-disabled.mjs,build-flags.mjs,fancy-shader.mjs}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ]
+}
