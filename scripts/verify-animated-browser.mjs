@@ -66,10 +66,11 @@ try{
  await page.locator('#how').screenshot({path:join(qa,'footer-static-how-desktop.png')});
  const maker=page.locator('footer .footer-credit');assert.equal(await maker.textContent(),'Made by Attafi');assert.equal(await maker.getAttribute('href'),'https://attafii.dev/');
  await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.locator('footer').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+ assert.equal(await page.locator('footer button, footer #motion-toggle').count(),0);assert.doesNotMatch(await page.locator('footer').textContent(),/pause motion|pause animation|resume motion/i);
  await page.screenshot({path:join(qa,'footer-credit-desktop.png')});
  await page.locator('footer a.logo').focus();await page.keyboard.press('Tab');assert.ok(await maker.evaluate(el=>el===document.activeElement&&getComputedStyle(el).outlineStyle!=='none'&&parseFloat(getComputedStyle(el).outlineWidth)>0));
- await page.locator('#motion-toggle').click();assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'true');assert.equal(await page.locator('#motion-toggle').getAttribute('aria-pressed'),'true');
- await page.locator('#motion-toggle').click();assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'false');
+ const motion=page.locator('.hero-caption #motion-toggle');assert.equal(await motion.count(),1);assert.equal(await motion.evaluate(el=>el.getBoundingClientRect().height>=44),true);await motion.focus();assert.ok(await motion.evaluate(el=>el===document.activeElement&&getComputedStyle(el).outlineStyle!=='none'));await page.keyboard.press('Enter');assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'true');assert.equal(await page.locator('#motion-toggle').getAttribute('aria-pressed'),'true');
+ await page.keyboard.press('Space');assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'false');await page.locator('.hero').scrollIntoViewIfNeeded();await page.screenshot({path:join(qa,'hero-motion-desktop.png')});
  await page.locator('#hero-orb').scrollIntoViewIfNeeded();await page.waitForFunction(()=>getComputedStyle(document.querySelector('#hero-orb .orb-surface')).animationPlayState==='running');
  await page.locator('#sample-18').scrollIntoViewIfNeeded();await page.locator('#sample-18 .orb-surface').waitFor();await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sample-18 .orb-surface')).animationPlayState==='running');
  assert.match(await page.locator('#sample-18').locator('xpath=..').textContent(),/Pulse/);
@@ -77,7 +78,7 @@ try{
  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('#motion-toggle').disabled&&document.body.dataset.motionPaused==='true');assert.equal(await page.locator('#motion-toggle').isDisabled(),true);
  assert.equal(await page.locator('#how-orb').evaluate(el=>el.getAnimations({subtree:true}).length),0);
  assert.equal(await page.locator('#hero-orb .orb-surface').evaluate(el=>getComputedStyle(el).animationName),'none');
- for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);assert.ok(await maker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));if(width===390)await page.screenshot({path:join(qa,'footer-credit-mobile.png')});}
+ for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);assert.ok(await maker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));if(width===390)await page.screenshot({path:join(qa,'footer-credit-mobile.png')});await motion.scrollIntoViewIfNeeded();assert.ok(await motion.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.left>=p.left&&r.right<=p.right&&r.height>=44}));if(width===390)await page.screenshot({path:join(qa,'hero-motion-mobile.png')});}
  await page.setViewportSize({width:1440,height:900});
  console.log('PASS static footer-adjacent orb, portfolio link, keyboard focus, global motion, real Pulse gallery and mobile.');
 
