@@ -1,1 +1,1 @@
-export const GLASS_ENABLED=true;
+export const GLASS_ENABLED=true;export const VISUAL_ONLY=false;export const PUBLIC_GLASS=true;

@@ -18,7 +18,7 @@ export async function webResponse(request,handler,ip){
 }
 export default {async fetch(request){
  try{const ip=platformIp(request);if(!ip)return new Response('Verified platform connection required',{status:503,headers:{'Cache-Control':'no-store'}});
-  initialized??=(async()=>createProductionHandler(productionConfig(),{storage:await connectNeon(process.env)}))();
+  initialized??=(async()=>{const config=productionConfig();return createProductionHandler(config,{storage:config.visualOnly?null:await connectNeon(process.env)});})();
   const handler=await initialized;return await webResponse(request,handler,ip);
  }catch{initialized=undefined;return new Response('Preview configuration unavailable',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'60'}});}
 }};
