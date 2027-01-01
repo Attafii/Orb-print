@@ -11,7 +11,8 @@ import {connectNeon,boundedLimits} from './storage.mjs';
 import * as flags from './build-flags.mjs';
 const {GLASS_ENABLED,VISUAL_ONLY,PUBLIC_GLASS,ANIMATED_EXPORT=false}=flags;
 import {challengeSettings,publishToken,verifyPublishToken,TURNSTILE_ORIGIN} from './turnstile-server.mjs';
-const staticFiles=new Map([['/',['index.html','text/html']],['/index.html',['index.html','text/html']],['/style.css',['style.css','text/css']],['/app.mjs',['app.mjs','text/javascript']],['/core.mjs',['core.mjs','text/javascript']],['/glass.mjs',['glass.mjs','text/javascript']],['/build-flags.mjs',['build-flags.mjs','text/javascript']]]);
+const staticFiles=new Map([['/',['index.html','text/html']],['/index.html',['index.html','text/html']],['/style.css',['style.css','text/css']],['/app.mjs',['app.mjs','text/javascript']],['/core.mjs',['core.mjs','text/javascript']],['/glass.mjs',['glass.mjs','text/javascript']],['/build-flags.mjs',['build-flags.mjs','text/javascript']],['/robots.txt',['robots.txt','text/plain']]]);
+const brandAssets=new Map([['/favicon.svg',['favicon.svg','image/svg+xml; charset=utf-8',86400]],['/favicon.ico',['favicon.ico','image/x-icon',86400]],['/og-orbprint-v1.png',['og-orbprint-v1.png','image/png',31536000]]]);
 const baseHeaders={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=(), accelerometer=(), gyroscope=()','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'Cache-Control':'no-store'};
 const publicPageHeaders={...baseHeaders,'Content-Security-Policy':baseHeaders['Content-Security-Policy'].replace("script-src 'self';", "script-src 'self' "+TURNSTILE_ORIGIN+"; frame-src "+TURNSTILE_ORIGIN+";")};
 const imageHeaders={...baseHeaders,'Content-Security-Policy':"default-src 'none'; style-src 'none'; sandbox",'Cache-Control':'public,max-age=31536000,immutable'};
@@ -140,6 +141,8 @@ export function createProductionHandler(config,{storage=null,read=readFile,chall
     const stored=gif?await storage.getGif(m[1]):await storage.get(m[1]);if(!stored){code(res,404,'Not found',config.protectedPreview?{}:{'Cache-Control':'public,max-age=30'});return;}if(!Buffer.isBuffer(stored)||stored.length>PNG_MAX||createHash('sha256').update(stored).digest('hex')!==m[1])throw Error('Storage integrity');sendImage(req,res,stored,type,config,etag);
    }catch{code(res,503,'Image storage temporarily unavailable',{'Retry-After':'60'});}return;}
 
+  // Fixed, original brand assets only. Dynamic artwork and its caching are unchanged.
+  if(brandAssets.has(path)){try{const [file,type,ttl]=brandAssets.get(path),body=await read(new URL('./'+file,import.meta.url));const etag='"'+createHash('sha256').update(body).digest('hex')+'"',h=responseImageHeaders(config,type,etag);if(!config.protectedPreview){h['Cache-Control']='public,max-age='+ttl+(ttl===31536000?',immutable':',must-revalidate');h['CDN-Cache-Control']='public,s-maxage='+ttl;}sendImage(req,res,body,type,config,etag,h);}catch{code(res,503,'Brand asset unavailable',{'Retry-After':'60'});}return;}
   if(!files.has(path)){code(res,404,'Not found');return;}
   try{const [file,type]=files.get(path),body=await read(new URL('./'+file,import.meta.url));res.writeHead(200,{...(config.publicGlass&&type==='text/html'?publicPageHeaders:baseHeaders),'Content-Type':type+'; charset=utf-8','Content-Length':body.length,...(config.secure?{'Strict-Transport-Security':'max-age=31536000'}:{})});res.end(req.method==='HEAD'?undefined:body);}catch{code(res,503,'Preview unavailable',{'Retry-After':'60'});}
  };

@@ -8,7 +8,7 @@ export async function buildRelease(out,{glass=false,visualOnly=false,publicGlass
  if(animated&&!publicGlass)throw Error('Animation requires public Glass build');
  if(publicGlass&&(!glass||visualOnly))throw Error('Public Glass requires the authorized, durable build');
  const target=resolve(out);await mkdir(target,{recursive:true});if((await readdir(target)).length)throw Error('Release output must be empty; refuses stale assets');
- const files=['app.mjs','core.mjs','style.css','index.html','png.mjs','storage.mjs','turnstile-server.mjs','package.json','package-lock.json','db/schema.sql','legacy-v3.mjs','ATTRIBUTION.md','LAUNCH.md'];
+ const files=['app.mjs','core.mjs','style.css','index.html','favicon.svg','favicon.ico','og-orbprint-v1.png','robots.txt','png.mjs','storage.mjs','turnstile-server.mjs','package.json','package-lock.json','db/schema.sql','legacy-v3.mjs','ATTRIBUTION.md','LAUNCH.md'];
  const pairs=files.map(x=>[x,x]);pairs.push(['production-server.mjs','server.mjs'],['vercel-template/api/index.mjs','api/index.mjs'],['vercel-template/vercel.json','vercel.json'],['glass-disabled.mjs','glass-disabled.mjs']);
  if(glass)pairs.push(['glass.mjs','glass.mjs'],['fancy-shader.mjs','fancy-shader.mjs']);else pairs.push(['glass-disabled.mjs','glass.mjs']);
  if(publicGlass)pairs.push(['turnstile-client.mjs','turnstile-client.mjs'],['db/public-upload.sql','db/public-upload.sql']);
