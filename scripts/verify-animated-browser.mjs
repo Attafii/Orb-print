@@ -74,7 +74,7 @@ try{
  await page.locator('#sample-18').scrollIntoViewIfNeeded();await page.locator('#sample-18 .orb-surface').waitFor();await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sample-18 .orb-surface')).animationPlayState==='running');
  assert.match(await page.locator('#sample-18').locator('xpath=..').textContent(),/Pulse/);
  await page.locator('#sample-18').focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('#sample-18').style.getPropertyValue('--turn')!=='');await page.keyboard.press('Escape');
- await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('#motion-toggle').isDisabled(),true);
+ await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('#motion-toggle').disabled&&document.body.dataset.motionPaused==='true');assert.equal(await page.locator('#motion-toggle').isDisabled(),true);
  assert.equal(await page.locator('#how-orb').evaluate(el=>el.getAnimations({subtree:true}).length),0);
  assert.equal(await page.locator('#hero-orb .orb-surface').evaluate(el=>getComputedStyle(el).animationName),'none');
  for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);assert.ok(await maker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));if(width===390)await page.screenshot({path:join(qa,'footer-credit-mobile.png')});}
