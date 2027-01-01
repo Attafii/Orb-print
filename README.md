@@ -2,7 +2,9 @@
 
 **Your code has a signature.** Turn a public GitHub profile into a piece of generative artwork for the profile README you already have.
 
-No sign-in. No private repository access. Nothing is posted to GitHub for you.
+No GitHub sign-in. No private repository access. Nothing is posted to GitHub for you.
+
+**[Open the hosted preview](https://orbprint.vercel.app)** · Protected staged beta. Authentication is required; this is not a public launch.
 
 [See it on GitHub](#github-profile-preview) · [See the demo](#demo) · [Add an orb to GitHub](#add-it-to-your-github-profile) · [Gallery](#gallery) · [Developer setup](#developer-setup)
 
@@ -22,7 +24,7 @@ In the preview, click **Try a fictional example**, then **Generate for me**. Orb
 
 ![Orbprint's fictional demo showing a gold orb, style controls, and PNG and SVG export options](docs/media/orbprint-demo.webp)
 
-Screenshots show the actual local preview build. Public access and GitHub-hosted image links are not yet verified.
+Screenshots show the actual local preview build. The hosted beta has been verified for protected vector image links, synthetic PNG storage and retrieval, and a blocked cross-origin upload. Public access and GitHub image-proxy rendering are not yet verified.
 
 ## Make it yours
 
@@ -61,5 +63,5 @@ The default build creates `dist-vector/`, without the optional Fancy Orb shader 
 ### Preview limits
 
 - The protected visual-only preview generates downloads locally. It does not publish image links or upload artwork.
-- A database-backed preview can test versioned SVG links and, when enabled, durable PNG storage. Preview URLs require authentication and cannot serve images to a public GitHub profile.
+- The database-backed staging preview has passed SVG link and synthetic PNG storage checks. Its staging database is scheduled to expire January 8, 2027. Preview URLs require authentication and cannot serve images to a public GitHub profile.
 - Static exports are recommended. Animated SVG is experimental; GitHub image-proxy playback has not been verified.
