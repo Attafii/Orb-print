@@ -68,3 +68,60 @@ export async function verifyGlassPublisher(container,{signal,kind='png'}){
   }catch{failed('Verification could not start. Please try again.');}
  });
 }
+
+const GIF_UPLOAD_DEADLINE=60000;
+const GIF_MAX=3145728;
+export async function gifContentIdentity(blob){
+ if(!(blob instanceof Blob)||blob.type!=='image/gif'||blob.size<57||blob.size>GIF_MAX)throw Error('Create a valid GIF before publishing.');
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
+ return {path:'/glass/'+digest+'.gif',etag:'"'+digest+'"',size:blob.size};
+}
+function validGifIdentity(identity){
+ return identity&&/^\/glass\/[a-f0-9]{64}\.gif$/.test(identity.path)&&identity.etag==='"'+identity.path.slice(7,-4)+'"'&&Number.isSafeInteger(identity.size)&&identity.size>=57&&identity.size<=GIF_MAX;
+}
+function pause(ms,signal){
+ if(!ms)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const stop=()=>{clearTimeout(timer);signal.removeEventListener('abort',stop);reject(abortError());};
+  const timer=setTimeout(()=>{signal.removeEventListener('abort',stop);resolve();},ms);
+  if(signal.aborted)stop();else signal.addEventListener('abort',stop,{once:true});
+ });
+}
+// Probe only the exact locally computed public URL. No upload, token or bypass.
+export async function confirmHostedGif(identity,{signal,fetcher=globalThis.fetch,delays=[0,1200,3000]}={}){
+ if(!validGifIdentity(identity))throw Error('Invalid local GIF identity.');
+ let allAbsent=true;
+ for(const delay of delays){
+  signal.throwIfAborted();await pause(delay,signal);signal.throwIfAborted();
+  try{
+   const response=await fetcher(identity.path,{method:'HEAD',cache:'no-store',credentials:'same-origin',redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.any([signal,AbortSignal.timeout(5000)])});
+   if(response.status===200){
+    const matches=response.headers.get('content-type')==='image/gif'&&response.headers.get('etag')===identity.etag&&response.headers.get('content-length')===String(identity.size);
+    return matches?'found':'unknown';
+   }
+   if(response.status>=400&&response.status<500&&response.status!==404)return 'unknown';
+   if(response.status!==404)allAbsent=false;
+  }catch{signal.throwIfAborted();allAbsent=false;}
+ }
+ return allAbsent?'absent':'unknown';
+}
+export async function publishGifPacket(packet,identity,token,{signal,fetcher=globalThis.fetch,onConfirming=()=>{},timeoutMs=GIF_UPLOAD_DEADLINE,delays}={}){
+ if(!validGifIdentity(identity))throw Error('Invalid local GIF identity.');
+ let response,ambiguous=false;
+ try{
+  response=await fetcher('/glass-animation',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Orbprint-Turnstile':token},body:packet,credentials:'same-origin',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(timeoutMs)])});
+ }catch{signal.throwIfAborted();ambiguous=true;}
+ if(response&&!ambiguous){
+  if(response.status>=400&&response.status<500){
+   const error=Error(publishFailureMessage('gif',response.status));error.definite=true;throw error;
+  }
+  if(response.status===200||response.status===201){
+   try{const data=await response.json();if(data?.path===identity.path)return identity.path;}catch{signal.throwIfAborted();}
+  }
+ }
+ signal.throwIfAborted();onConfirming();
+ const result=await confirmHostedGif(identity,{signal,fetcher,delays});
+ if(result==='found')return identity.path;
+ const error=Error('Publishing could not be confirmed. Check the hosted link again or download your GIF.');
+ error.ambiguous=true;error.absent=result==='absent';throw error;
+}

@@ -147,12 +147,12 @@ function bindGlassControls(){if(!GLASS_ENABLED){preferredCollection='vector';upd
 function bindPublicGlassPublish(panel){
  const lookup=id=>panel.querySelector('#'+id),bake=lookup('bake-glass'),download=lookup('save-glass');
  const dialog=document.createElement('dialog');dialog.className='glass-publish-dialog';dialog.setAttribute('aria-labelledby','glass-publish-title');
- dialog.innerHTML='<div class="mode-dialog"><p class="step-kicker">HOSTED README IMAGE</p><h2 id="glass-publish-title">Publish this orb?</h2><p>Anyone with the link can see this PNG, including on GitHub. Don’t publish personal or sensitive information. Cloudflare Turnstile checks this action; you do not need an account.</p><p><a href="#hosting-privacy" id="glass-privacy-link">Privacy and removal</a></p><div id="glass-verification-widget"></div><p id="glass-publish-status" role="status" aria-live="polite"></p><div class="result-actions"><button type="button" id="glass-confirm-publish" class="btn primary">Publish publicly</button><button type="button" id="glass-cancel-publish" class="btn ghost">Cancel</button></div></div>';
+ dialog.innerHTML='<div class="mode-dialog"><p class="step-kicker">HOSTED README IMAGE</p><h2 id="glass-publish-title">Publish this orb?</h2><p>Anyone with the link can see this PNG, including on GitHub. Don’t publish personal or sensitive information. Cloudflare Turnstile checks this action; you do not need an account.</p><p><a href="#hosting-privacy" id="glass-privacy-link">Privacy and removal</a></p><div id="glass-verification-widget"></div><p id="glass-publish-status" role="status" aria-live="polite"></p><div class="result-actions"><button type="button" id="glass-confirm-publish" class="btn primary">Publish publicly</button><button type="button" id="glass-retry-publish" class="btn ghost" hidden>Publish again</button><button type="button" id="glass-cancel-publish" class="btn ghost">Cancel</button></div></div>';
  panel.append(dialog);
- const submit=lookup('glass-confirm-publish'),cancel=lookup('glass-cancel-publish'),widget=lookup('glass-verification-widget'),status=lookup('glass-publish-status');
+ const submit=lookup('glass-confirm-publish'),retry=lookup('glass-retry-publish'),cancel=lookup('glass-cancel-publish'),widget=lookup('glass-verification-widget'),status=lookup('glass-publish-status');
  let capturing=false,posting=false,operation=null,publishKind='png';
  const animated=ANIMATED_EXPORT?bindAnimationControls(panel,()=>{publishKind='gif';resetDialog();dialog.querySelector('h2').textContent='Publish this animated orb?';dialog.querySelector('.mode-dialog > p:nth-of-type(2)').textContent='Anyone with the link can see your looping GIF. Never publish sensitive information. Cloudflare checks this action. No account needed.';dialog.showModal();submit.focus();}):null;
- function resetDialog(){status.textContent='';status.removeAttribute('data-error');submit.disabled=false;cancel.disabled=false;submit.textContent='Publish publicly';}
+ function resetDialog(){status.textContent=publishKind==='gif'&&animated?.pending()?'Check the previous publication before trying again.':'';status.removeAttribute('data-error');submit.disabled=false;cancel.disabled=false;retry.hidden=true;submit.textContent=publishKind==='gif'&&animated?.pending()?'Check hosted link':'Publish publicly';}
  function cancelOperation(){const prior=operation;operation=null;prior?.abort();posting=false;resetDialog();}
  // Context loss, profile edits and teardown must always release the modal, even
  // while an upload is in flight. Only this dialog owns its controller.
@@ -177,54 +177,78 @@ function bindPublicGlassPublish(panel){
  download.disabled=false;
  download.addEventListener('click',async()=>{const blob=await capture();if(blob){save(blob,profile.login+'-'+FANCY_PRESETS[preferredPreset][0].toLowerCase()+'-glass.png');announce('PNG downloaded. Nothing was uploaded.');}});
  bake.addEventListener('click',async()=>{const blob=await capture();if(!blob||!dialog.isConnected)return;publishKind='png';resetDialog();dialog.querySelector('h2').textContent='Publish this orb?';dialog.querySelector('.mode-dialog > p:nth-of-type(2)').textContent='Anyone with the link can see this PNG, including on GitHub. Don’t publish personal or sensitive information. Cloudflare Turnstile checks this action; you do not need an account.';dialog.showModal();submit.focus();});
- submit.addEventListener('click',async()=>{
+
+ async function submitPublish(retryIntent=false){
   const kind=publishKind,blob=kind==='gif'?animated?.packet():glassBlob;
   if(submit.disabled||!blob||!dialog.open)return;
-  const instance=glass,revision=glassGeneration;
+  const instance=glass,revision=glassGeneration,hadPending=kind==='gif'&&Boolean(animated.pending());
   operation?.abort();const controller=new AbortController();operation=controller;
   const current=()=>operation===controller&&!controller.signal.aborted&&dialog.open&&isCurrentGlassCapture(revision,instance,glassGeneration,glass);
-  submit.disabled=true;submit.textContent='Verifying...';status.textContent='Checking your browser. Complete the challenge if it appears.';status.removeAttribute('data-error');
+  const finishGif=path=>{posting=false;operation=null;dialog.close();animated.published(location.origin+path);announce('Your public animated README image is ready.');};
+  submit.disabled=true;retry.hidden=true;submit.textContent='Verifying...';status.textContent='Checking your browser. Complete the challenge if it appears.';status.removeAttribute('data-error');
   try{
-   const {verifyGlassPublisher,publishFailureMessage}=await import('./turnstile-client.mjs');
+   const {verifyGlassPublisher,publishFailureMessage,gifContentIdentity,confirmHostedGif,publishGifPacket}=await import('./turnstile-client.mjs');
    if(!current())return;
+   let identity;
+   if(kind==='gif'){
+    identity=await gifContentIdentity(animated.localBlob());if(!current())return;
+    if(animated.pending()){
+     submit.textContent='Checking...';status.textContent='Checking whether your previous publish completed. No upload is being made.';
+     const outcome=await confirmHostedGif(identity,{signal:controller.signal});if(!current())return;
+     if(outcome==='found'){finishGif(identity.path);return;}
+     if(!retryIntent||outcome!=='absent'){
+      status.textContent=outcome==='absent'?'No hosted link confirmed yet. You can check again or explicitly publish again, which may use another upload allowance.':'No hosted link confirmed yet. Check again later or download your GIF.';
+      retry.hidden=outcome!=='absent';return;
+     }
+    }
+   }
+   status.textContent='Checking your browser. Complete the challenge if it appears.';submit.textContent='Verifying...';
    const token=await verifyGlassPublisher(widget,{signal:controller.signal,kind});
    if(!current())return;
    posting=true;cancel.disabled=true;submit.textContent='Publishing...';status.textContent='Publishing your '+kind.toUpperCase()+'.';
-   const response=await fetch(kind==='gif'?'/glass-animation':'/glass',{method:'POST',headers:{'Content-Type':kind==='gif'?'application/octet-stream':'image/png','X-Orbprint-Turnstile':token},body:blob,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
-   if(!current())return;
-   if(!response.ok){
-    throw Error(publishFailureMessage(kind,response.status));
+   if(kind==='gif'){
+    animated.markPending(identity);
+    const path=await publishGifPacket(blob,identity,token,{signal:controller.signal,onConfirming:()=>{if(current()){submit.textContent='Confirming...';status.textContent='Checking whether your GIF was hosted. No upload is being repeated.';}}});
+    if(current())finishGif(path);return;
    }
+   const response=await fetch('/glass',{method:'POST',headers:{'Content-Type':'image/png','X-Orbprint-Turnstile':token},body:blob,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
+   if(!current())return;
+   if(!response.ok)throw Error(publishFailureMessage(kind,response.status));
    const data=await response.json();
    if(!current())return;
-   if(typeof data?.path!=='string'||!/^\/glass\/[a-f0-9]{64}\.(png|gif)$/.test(data.path)||!data.path.endsWith('.'+kind))throw Error('Could not read the published image link.');
-   if(kind==='gif'){posting=false;operation=null;dialog.close();animated.published(location.origin+data.path);announce('Your public animated README image is ready.');return;}
+   if(typeof data?.path!=='string'||!/^\/glass\/[a-f0-9]{64}\.png$/.test(data.path))throw Error('Could not read the published image link.');
    glassUrl=location.origin+data.path;lookup('glass-markdown').value=ANIMATED_EXPORT?glassLinkedMarkdown(glassUrl):'![My Orbprint]('+glassUrl+')';
    lookup('open-glass').href=glassUrl;lookup('open-glass').hidden=false;bake.hidden=true;lookup('copy-glass').hidden=false;
    posting=false;operation=null;dialog.close();lookup('copy-glass').focus();announce('Your public README image is ready.');
   }catch(err){
-   if(current()&&err.name!=='AbortError'){status.textContent=err.name==='TimeoutError'?'Could not confirm publishing. Try again or download your '+kind.toUpperCase()+'.':err.message;status.setAttribute('data-error','');}
+   if(current()&&err.name!=='AbortError'){
+    if(kind==='gif'&&err.definite&&!hadPending)animated.markPending(null);
+    if(kind==='gif'&&err.ambiguous)retry.hidden=true;
+    status.textContent=err.name==='TimeoutError'?'Could not confirm publishing. Try again or download your '+kind.toUpperCase()+'.':err.message;status.setAttribute('data-error','');
+   }
   }finally{
-   if(operation===controller){operation=null;posting=false;submit.disabled=false;cancel.disabled=false;submit.textContent='Try publishing again';}
+   if(operation===controller){operation=null;posting=false;submit.disabled=false;cancel.disabled=false;submit.textContent=kind==='gif'&&animated.pending()?'Check hosted link':'Try publishing again';}
   }
- });
+ }
+ submit.addEventListener('click',()=>submitPublish());
+ retry.addEventListener('click',()=>submitPublish(true));
 }
 
 
 function glassLinkedMarkdown(image){return '[![My Orbprint]('+image+')]('+orbRecipe(location.origin,profile,answers,{preset:preferredPreset})+')';}
 function bindAnimationControls(panel,onPublish){
- const box=document.createElement('section');box.className='animated-export';box.innerHTML='<p class="step-kicker">ANIMATED README</p><p class="desc">Capture a looping GIF of your exact orb. Static PNG remains available for reduced motion. GIFs loop on supporting viewers; click the image to open your interactive orb.</p><div class="result-actions"><button id="make-gif" type="button" class="btn ghost">Create animated GIF</button><button id="cancel-gif" hidden type="button" class="btn ghost">Cancel capture</button></div><p id="gif-status" class="small" role="status"></p><div id="gif-actions" hidden><div class="result-actions"><button id="download-gif" type="button" class="btn ghost">Download GIF</button><button id="publish-gif" type="button" class="btn primary">Publish animated embed</button></div><label for="gif-markdown">README Markdown</label><textarea id="gif-markdown" rows="3" readonly spellcheck="false"></textarea><div class="result-actions"><button id="copy-gif" type="button" class="btn ghost">Copy GIF Markdown</button><a id="open-gif" class="text-btn" hidden target="_blank" rel="noopener">Open hosted GIF</a></div><p id="gif-instructions" class="small">Add orbprint.gif next to README.md in your profile repository. Or publish a hosted GIF without an account.</p></div>';
+ const box=document.createElement('section');box.className='animated-export';box.innerHTML='<p class="step-kicker">ANIMATED README</p><p class="desc">Capture a looping GIF of your exact orb. Static PNG remains available for reduced motion. GIFs loop on supporting viewers; click the image to open your interactive orb.</p><div class="result-actions"><button id="make-gif" type="button" class="btn ghost">Create animated GIF</button><button id="cancel-gif" hidden type="button" class="btn ghost">Cancel capture</button></div><p id="gif-status" class="small" role="status"></p><div id="gif-actions" hidden><div class="result-actions"><button id="download-gif" type="button" class="btn ghost">Download GIF</button><button id="publish-gif" type="button" class="btn primary">Publish animated embed</button><button id="check-gif" type="button" class="btn ghost">Check hosted link</button></div><label for="gif-markdown">README Markdown</label><textarea id="gif-markdown" rows="3" readonly spellcheck="false"></textarea><div class="result-actions"><button id="copy-gif" type="button" class="btn ghost">Copy GIF Markdown</button><a id="open-gif" class="text-btn" hidden target="_blank" rel="noopener">Open hosted GIF</a></div><p id="gif-instructions" class="small">Add orbprint.gif next to README.md in your profile repository. Or publish a hosted GIF without an account.</p></div>';
  panel.append(box);
  const find=id=>box.querySelector('#'+id),make=find('make-gif'),cancel=find('cancel-gif'),actions=find('gif-actions'),status=find('gif-status'),field=find('gif-markdown');
- let controller=null,result=null,hostedUrl='',previousSave=false;
+ let controller=null,result=null,hostedUrl='',pendingIdentity=null,previousSave=false;
  const finish=()=>{make.disabled=false;cancel.hidden=true;panel.querySelector('#save-glass').disabled=previousSave;panel.querySelector('#bake-glass').disabled=false;panel.querySelector('#resume-glass').disabled=false;};
- clearAnimatedExport=()=>{if(controller){controller.abort();controller=null;finish();}result=null;hostedUrl='';};
- getAnimatedExportState=()=>result?{result,hostedUrl}:null;
- const showResult=()=>{field.value=glassLinkedMarkdown(hostedUrl||'orbprint.gif');const link=find('open-gif');if(hostedUrl){link.href=hostedUrl;link.hidden=false;}else{link.hidden=true;link.removeAttribute('href');}find('gif-instructions').textContent=hostedUrl?'This hosted GIF is public. Paste its Markdown into your profile README.':'Add orbprint.gif next to README.md in your profile repository. Or publish a hosted GIF without signing in.';actions.hidden=false;status.textContent=hostedUrl?'Hosted animated GIF ready.':'Animated GIF ready ('+Math.round(result.blob.size/1024)+' KiB). Nothing was uploaded.';};
- restoreAnimatedExportState=saved=>{result=saved.result;hostedUrl=saved.hostedUrl;showResult();};
+ clearAnimatedExport=()=>{if(controller){controller.abort();controller=null;finish();}result=null;hostedUrl='';pendingIdentity=null;};
+ getAnimatedExportState=()=>result?{result,hostedUrl,pendingIdentity}:null;
+ const showResult=()=>{field.value=glassLinkedMarkdown(hostedUrl||'orbprint.gif');const link=find('open-gif');if(hostedUrl){link.href=hostedUrl;link.hidden=false;}else{link.hidden=true;link.removeAttribute('href');}find('gif-instructions').textContent=hostedUrl?'This hosted GIF is public. Paste its Markdown into your profile README.':'Add orbprint.gif next to README.md in your profile repository. Or publish a hosted GIF without signing in.';actions.hidden=false;status.textContent=hostedUrl?'Hosted animated GIF ready.':pendingIdentity?'Previous publication not confirmed. Check the hosted link or download your GIF.':'Animated GIF ready ('+Math.round(result.blob.size/1024)+' KiB). Nothing was uploaded.';find('publish-gif').textContent=hostedUrl?'Hosted embed ready':'Publish animated embed';};
+ restoreAnimatedExportState=saved=>{result=saved.result;hostedUrl=saved.hostedUrl;pendingIdentity=saved.pendingIdentity??null;showResult();};
  make.addEventListener('click',async()=>{
   if(controller||!glass||panel.querySelector('#bake-glass').disabled)return;
-  const instance=glass,ctl=new AbortController();controller=ctl;result=null;hostedUrl='';actions.hidden=true;make.disabled=true;cancel.hidden=false;previousSave=panel.querySelector('#save-glass').disabled;panel.querySelector('#save-glass').disabled=true;panel.querySelector('#bake-glass').disabled=true;panel.querySelector('#resume-glass').disabled=true;
+  const instance=glass,ctl=new AbortController();controller=ctl;result=null;hostedUrl='';pendingIdentity=null;actions.hidden=true;make.disabled=true;cancel.hidden=false;previousSave=panel.querySelector('#save-glass').disabled;panel.querySelector('#save-glass').disabled=true;panel.querySelector('#bake-glass').disabled=true;panel.querySelector('#resume-glass').disabled=true;
   status.textContent='Capturing the animation locally...';
   try{
    fancyGalleryController?.release();
@@ -236,9 +260,15 @@ function bindAnimationControls(panel,onPublish){
  });
  cancel.addEventListener('click',()=>controller?.abort());
  find('download-gif').addEventListener('click',()=>{if(result)save(result.blob,'orbprint.gif');});
- find('publish-gif').addEventListener('click',()=>{if(result)onPublish();});
+ find('publish-gif').addEventListener('click',()=>{if(!result||controller)return;if(hostedUrl){find('copy-gif').focus();return;}onPublish();});
+ find('check-gif').addEventListener('click',async()=>{
+  if(!result||controller)return;const captured=result,instance=glass,ctl=new AbortController();controller=ctl;const check=find('check-gif');check.disabled=true;make.disabled=true;find('publish-gif').disabled=true;status.textContent='Checking for this exact hosted GIF. Nothing is being uploaded.';
+  try{const {gifContentIdentity,confirmHostedGif}=await import('./turnstile-client.mjs');const identity=await gifContentIdentity(captured.blob);const found=await confirmHostedGif(identity,{signal:ctl.signal});if(controller!==ctl||captured!==result||instance!==glass)return;if(found==='found'){hostedUrl=location.origin+identity.path;pendingIdentity=null;showResult();find('copy-gif').focus();}else{status.textContent='No hosted link confirmed yet. Check again later, or publish explicitly if you have not already done so.';}}
+  catch(err){if(controller===ctl&&err.name!=='AbortError')status.textContent='Could not confirm the hosted link. Download your GIF or check again later.';}
+  finally{if(controller===ctl){controller=null;check.disabled=false;make.disabled=false;find('publish-gif').disabled=false;}}
+ });
  find('copy-gif').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='GIF Markdown copied.';}catch{field.focus();field.select();status.textContent='GIF Markdown selected. Copy it using your keyboard.';}});
- return {busy:()=>Boolean(controller),packet:()=>result?.packet,published:url=>{hostedUrl=url;showResult();find('copy-gif').focus();}};
+ return {busy:()=>Boolean(controller),packet:()=>result?.packet,localBlob:()=>result?.blob,pending:()=>pendingIdentity,markPending:identity=>{pendingIdentity=identity;if(result)showResult();},published:url=>{hostedUrl=url;pendingIdentity=null;showResult();find('copy-gif').focus();}};
 }
 
 const galleryInfo=[
