@@ -79,6 +79,7 @@ test('animated exports require exact build flag and both write switches; loop an
   assert.notEqual(legacy.headers.get('etag'),loop.headers.get('etag'));
   const beforeSvg=await legacy.text(),loopSvg=await loop.text();
   assert.match(beforeSvg,/repeatCount="1"/);assert.notEqual(beforeSvg,loopSvg);
+   const branded=await fetch(origin+'/orb-loop-badge/'+animated+'.svg'),etag=branded.headers.get('etag');assert.equal(branded.status,200);assert.notEqual(etag,loop.headers.get('etag'));const body=await branded.text();assert.match(body,/Made with Orbprint/);assert.match(body,/repeatCount="indefinite"/);assert.match(body,/prefers-reduced-motion/);assert.equal((await fetch(origin+'/orb-loop-badge/'+animated+'.svg',{headers:{'If-None-Match':etag}})).status,304);assert.equal((await fetch(origin+'/orb-loop-badge/'+still+'.svg')).status,400);assert.doesNotMatch(loopSvg,/Made with Orbprint/);
  });
 });
 

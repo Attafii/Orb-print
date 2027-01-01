@@ -24,7 +24,7 @@ test('sparse profiles render safely and markup attributes are escaped',()=>{
   assert.match(image,/&quot;/);assert.doesNotMatch(image,/<script|onload="/);assert.match(image,/<svg/);
 });
 test('README uses a valid relative filename and rejects invalid login',()=>{
-  assert.equal(makeEmbed('test-person'),'![Developer orbit for @test-person](./test-person-orb.png)'+"\n\n<sub><a href=\"https://orbprint.vercel.app/\">Made with Orbprint</a></sub>");assert.equal(makeEmbed('test-person',true),'![Developer orbit for @test-person](./test-person-orb-transparent.png)'+"\n\n<sub><a href=\"https://orbprint.vercel.app/\">Made with Orbprint</a></sub>");assert.throws(()=>makeEmbed('../bad'));
+  assert.equal(makeEmbed('test-person'),'![Developer orbit for @test-person](./test-person-orb.png)');assert.equal(makeEmbed('test-person',true),'![Developer orbit for @test-person](./test-person-orb-transparent.png)');assert.throws(()=>makeEmbed('../bad'));
 });
 test('GitHub requests use fixed paths and only explicit public endpoints',async ()=>{
   const paths=[];const p=await fetchProfile('test-person',{fetcher:async url=>{paths.push(url);return response(paths.length===1?user:[]);}});
@@ -66,7 +66,7 @@ test('snapshot token is deterministic, bounded, and reproduces the original imag
  const bad=Buffer.from(JSON.stringify([2,42,'Test',false,[],{...DEFAULT_ANSWERS,build:'<script>'},false])).toString('base64url');assert.throws(()=>parseOrbToken(bad));
  const embed=directEmbed('http://127.0.0.1:4329',DEMO,choices,true);
  assert.equal(embed.image,'http://127.0.0.1:4329/orb/'+token+'.svg');
- assert.equal(embed.markdown,'![My Orbprint]('+embed.image+')'+"\n\n<sub><a href=\"https://orbprint.vercel.app/\">Made with Orbprint</a></sub>");
+ assert.equal(embed.markdown,'![My Orbprint]('+embed.image+')');
 });
 test('static image endpoint serves SVG with safe headers and rejects invalid requests',async()=>{
  const target=directEmbed('http://127.0.0.1:4329',DEMO,DEFAULT_ANSWERS,false).image;
@@ -147,10 +147,37 @@ test('new families provide structural landmarks independent of their identity la
  assert.ok(forms.some(s=>s.includes('stroke-opacity="0.48"')||s.includes('stroke-opacity=".48"')));
 });
 
-test('README attribution is a single small linked credit after complete artwork markup without altering image or recipe',()=>{
- const credit="\n\n<sub><a href=\"https://orbprint.vercel.app/\">Made with Orbprint</a></sub>",origin='https://orbprint.vercel.app',a=DEFAULT_ANSWERS;
- const image='https://orbprint.vercel.app/glass/'+'a'.repeat(64)+'.png',recipe=orbRecipe(origin,DEMO,a,{preset:2});
- assert.equal(readmeImageEmbed(image),'![My Orbprint]('+image+')'+credit);assert.equal(readmeImageEmbed(image,recipe),'[![My Orbprint]('+image+')]('+recipe+')'+credit);
- const gif=image.replace('.png','.gif');assert.equal(readmeImageEmbed(gif,recipe),'[![My Orbprint]('+gif+')]('+recipe+')'+credit);assert.equal(readmeImageEmbed('orbprint.gif',recipe),'[![My Orbprint](orbprint.gif)]('+recipe+')'+credit);
- for(const motion of [false,true,'loop']){const e=clickableEmbed(origin,DEMO,a,true,motion),link=orbRecipe(origin,DEMO,a,{transparent:true,animated:motion});assert.equal(e.markdown.split(credit).length,2);assert.ok(e.markdown.endsWith(credit));if(motion==='loop'){const still=directEmbed(origin,DEMO,a,true,false).image;assert.equal(e.image,directEmbed(origin,DEMO,a,true,true).image.replace('/orb/','/orb-loop/'));assert.equal(e.markdown,'<a href="'+link+'">\n  <picture>\n    <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n    <img src="'+still+'" alt="My Orbprint">\n  </picture>\n</a>'+credit);}else{assert.equal(e.image,directEmbed(origin,DEMO,a,true,motion).image);assert.equal(e.markdown,'[![My Orbprint]('+e.image+')]('+link+')'+credit);}}
+test('README embeds carry only artwork and existing recipe, badge paths use the same tokens',()=>{
+ const origin='https://orbprint.vercel.app',a=DEFAULT_ANSWERS,image=origin+'/glass/'+'a'.repeat(64)+'.png',recipe=orbRecipe(origin,DEMO,a,{preset:2});
+ assert.equal(readmeImageEmbed(image),'![My Orbprint]('+image+')');assert.equal(readmeImageEmbed(image,recipe),'[![My Orbprint]('+image+')]('+recipe+')');
+ const gif=image.replace('.png','.gif');assert.equal(readmeImageEmbed(gif,recipe),'[![My Orbprint]('+gif+')]('+recipe+')');assert.equal(readmeImageEmbed('orbprint.gif',recipe),'[![My Orbprint](orbprint.gif)]('+recipe+')');
+ for(const motion of [false,true,'loop']){
+  const e=clickableEmbed(origin,DEMO,a,true,motion),link=orbRecipe(origin,DEMO,a,{transparent:true,animated:motion});
+  const old=directEmbed(origin,DEMO,a,true,Boolean(motion)).image;
+  assert.equal(e.image,old.replace('/orb/',motion==='loop'?'/orb-loop-badge/':'/orb-badge/'));
+  assert.doesNotMatch(e.markdown,/<sub>|Made with Orbprint/i);
+  if(motion==='loop'){const still=directEmbed(origin,DEMO,a,true,false,true).image;assert.equal(e.markdown,'<a href="'+link+'">\n  <picture>\n    <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n    <img src="'+still+'" alt="My Orbprint">\n  </picture>\n</a>');}
+  else assert.equal(e.markdown,'[![My Orbprint]('+e.image+')]('+link+')');
+ }
+});
+test('new badge artwork is opt-in and noninteractive, preserves transparent geometry and immutable legacy route',async()=>{
+ const origin='https://orb.example',a=DEFAULT_ANSWERS;
+ const hash=(await import('node:crypto')).createHash;
+ for(const transparent of [false,true]){
+  const token=makeOrbToken(DEMO,a,transparent,false),old=renderOrb(DEMO,undefined,!transparent,a),branded=renderOrb(DEMO,undefined,!transparent,a,{badge:true});
+  assert.doesNotMatch(old,/Made with Orbprint/);assert.equal((branded.match(/Made with Orbprint/g)||[]).length,1);
+  assert.match(branded,new RegExp('viewBox="0 0 480 '+(transparent?496:500)+'" width="480" height="'+(transparent?496:500)+'"'));
+  assert.match(branded,/data-orbprint-badge="1"/);assert.doesNotMatch(branded,/<a[ >]|<script|href=/);
+  if(transparent){assert.match(branded,/<clipPath id="badge-art-clip"><rect width="480" height="460"\/>/);assert.match(namespaceSvg(branded,'preview'),/id="preview-badge-art-clip"/);assert.doesNotMatch(branded,/<rect width="480" height="500" rx=/);}
+  else{assert.match(branded,/y="439" text-anchor/);assert.match(branded,/y="457" text-anchor/);}
+  const invoke=async(url,method='GET',etag)=>{let result={};await serve({url,method,headers:{host:'orb.example',...(etag?{'if-none-match':etag}:{})},socket:{remoteAddress:'192.0.2.1'}},{writeHead(status,headers){result.status=status;result.headers=headers;},end(body){result.body=body;}});return result;};
+  const first=await invoke('/orb/'+token+'.svg'),second=await invoke('/orb-badge/'+token+'.svg');
+  assert.equal(first.status,200);assert.equal(second.status,200);assert.equal(first.body,old);assert.equal(second.body,branded);
+  assert.equal(first.headers.ETag,'"'+hash('sha256').update('orbprint-fixed-renderer-v4:'+token).digest('hex')+'"');
+  assert.equal(second.headers.ETag,'"'+hash('sha256').update('orbprint-badge-renderer-v1:'+token).digest('hex')+'"');
+  assert.equal((await invoke('/orb-badge/'+token+'.svg','GET',second.headers.ETag)).status,304);
+  assert.equal((await invoke('/orb-badge/'+token+'.svg','GET',first.headers.ETag)).status,200);
+  assert.equal((await invoke('/orb-badge/'+token+'.svg','HEAD')).body,undefined);
+  assert.equal((await invoke('/orb-badge/bad.svg')).status,400);
+ }
 });
