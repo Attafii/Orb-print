@@ -65,6 +65,14 @@ Replace the example links with your own generated links. Alternatively, download
 
 The repo-owned file option does not depend on Orbprint hosting. See [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme).
 
+## Animated README exports (release candidate)
+
+The opt-in animation release adds a one-turn or looping vector SVG and genuine 22-frame, 4.4-second Fancy Orb GIF. Visitors can download the GIF without publishing, or explicitly verify and publish a shared-quota hosted GIF. Generated Markdown links to the exact interactive snapshot. Static SVG and PNG remain available and recommended for reduced motion. GitHub playback must be verified after deployment; see [animation verification and storage](docs/ANIMATED_STORAGE.md).
+
+<p align="center"><img src="docs/media/orbprint-animated-demo.gif" width="245" alt="Locally captured animated Lumen Fancy Orb for the fictional nova-labs profile"></p>
+
+This actual local GIF demonstrates the animated candidate; the existing hosted demo above is unchanged.
+
 ## Gallery
 
 The live pilot offers two collections: **26 original Orbprint vector styles** and **11 Fancy Orb glass presets**. The default source build omits Fancy Orb; see [attribution](ATTRIBUTION.md).

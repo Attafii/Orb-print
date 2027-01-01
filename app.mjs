@@ -1,6 +1,6 @@
-import {DEMO,QUESTIONS,DEFAULT_ANSWERS,normalizedAnswers,answerPalette,artSignature,orbParameters,renderOrb,makeEmbed,directEmbed,namespaceSvg,fetchProfile,parseGitHubProfile,automaticStyle} from './core.mjs';
+import {DEMO,QUESTIONS,DEFAULT_ANSWERS,normalizedAnswers,answerPalette,artSignature,orbParameters,renderOrb,makeEmbed,directEmbed,namespaceSvg,fetchProfile,parseGitHubProfile,automaticStyle,orbRecipe,parseOrbRecipe,clickableEmbed} from './core.mjs';
 import {mountGlass,isCurrentGlassCapture,FANCY_PRESETS,renderFancyThumbnails,mountFancyGallery} from './glass.mjs';
-import {GLASS_ENABLED,VISUAL_ONLY,PUBLIC_GLASS} from './build-flags.mjs';
+import {GLASS_ENABLED,VISUAL_ONLY,PUBLIC_GLASS,ANIMATED_EXPORT} from './build-flags.mjs';
 const $=id=>document.getElementById(id), flow=$('flow'), orb=$('orb');
 let profile=DEMO, answers={...DEFAULT_ANSWERS}, stage=-1, transparent=false, animatedEmbed=false, active=null;
 const cache=new Map(), maxStage=QUESTIONS.length;
@@ -38,22 +38,22 @@ function renderStage(focus=false){
   $('next').addEventListener('click',advanceStage);
  }else{
   const sample=orbParameters(profile,undefined).mix.slice(0,3).map(([k,v])=>k+' '+v).join(' · ')||'No language sample';
-  flow.innerHTML='<p class="step-kicker">YOUR CREATION / '+esc(artSignature(profile,answers))+'</p><h3 id="stage-title">Meet your orbit.</h3><p class="desc">Your exact public account identity code and constellation, its sampled languages, and your creative choices shape this signature. The constellation encodes a public ID, not identity proof. Make it yours again anytime.</p><div class="profile-result"><strong>@'+esc(profile.login)+'</strong></div><div class="style-result"><div><small>YOUR STYLE</small><b id="selected-style"></b></div><button id="change-style" class="btn ghost" type="button">Change orb</button></div><fieldset class="format segmented-options"><legend>Appearance</legend><label><input type="radio" name="format" value="card" '+(!transparent?'checked':'')+'> Dark Card</label><label><input type="radio" name="format" value="art" '+(transparent?'checked':'')+'> Transparent Card</label></fieldset><div class="embed-panel"><p class="step-kicker">COPY YOUR EMBED</p><fieldset class="format motion-format segmented-options"><legend>Animation</legend><label><input type="radio" name="embed-motion" value="static" '+(!animatedEmbed?'checked':'')+'> Static</label><label><input type="radio" name="embed-motion" value="animated" '+(animatedEmbed?'checked':'')+'> Animated</label></fieldset><label for="markdown">README Markdown</label><textarea id="markdown" rows="3" readonly spellcheck="false">'+esc(directEmbed(location.origin,profile,answers,transparent,animatedEmbed).markdown)+'</textarea><div class="result-actions"><button id="copy" class="btn primary">Copy README embed ↗</button><button id="copy-image" class="btn ghost">Copy image link</button></div><p class="small">'+(PUBLIC_GLASS?'Paste this public SVG image link into your README. Static images are recommended; animated SVG offers one gentle turn, but playback can vary on GitHub. PNG downloads are static. The link contains a public snapshot and choices, not identity proof. Nothing is posted automatically.':'This preview link is for testing only. Animated SVG plays one gentle 4-second turn locally; GitHub/Camo playback has not been verified. PNG downloads are static. The link contains a public snapshot and choices, not identity proof. Nothing is posted automatically.')+'</p><a id="open-image" class="text-btn" href="'+esc(directEmbed(location.origin,profile,answers,transparent,animatedEmbed).image)+'" target="_blank" rel="noopener">Open served SVG ↗</a></div><details class="readme-detail"><summary>Download instead (offline-friendly)</summary><p>Download your image and add it next to README.md in your profile repository. Paste this local-file Markdown instead.</p><label class="sr-only" for="relative">Relative README Markdown</label><textarea id="relative" rows="2" readonly>'+esc(makeEmbed(profile.login,transparent))+'</textarea><div class="result-actions"><button id="download-png" class="btn ghost">PNG ↓</button><button id="download-svg" class="btn ghost">SVG ↓</button><button id="redo" class="btn ghost">Reset choices</button></div></details><button id="start-over" class="text-btn">Create from another profile</button>';
+  flow.innerHTML='<p class="step-kicker">YOUR CREATION / '+esc(artSignature(profile,answers))+'</p><h3 id="stage-title">Meet your orbit.</h3><p class="desc">Your exact public account identity code and constellation, its sampled languages, and your creative choices shape this signature. The constellation encodes a public ID, not identity proof. Make it yours again anytime.</p><div class="profile-result"><strong>@'+esc(profile.login)+'</strong></div><div class="style-result"><div><small>YOUR STYLE</small><b id="selected-style"></b></div><button id="change-style" class="btn ghost" type="button">Change orb</button></div><fieldset class="format segmented-options"><legend>Appearance</legend><label><input type="radio" name="format" value="card" '+(!transparent?'checked':'')+'> Dark Card</label><label><input type="radio" name="format" value="art" '+(transparent?'checked':'')+'> Transparent Card</label></fieldset><div class="embed-panel"><p class="step-kicker">COPY YOUR EMBED</p><fieldset class="format motion-format segmented-options"><legend>Animation</legend><label><input type="radio" name="embed-motion" value="static" '+(!animatedEmbed?'checked':'')+'> Static</label><label><input type="radio" name="embed-motion" value="animated" '+(animatedEmbed===true?'checked':'')+'> Gentle turn</label>'+(ANIMATED_EXPORT?'<label><input type="radio" name="embed-motion" value="loop" '+(animatedEmbed==='loop'?'checked':'')+'> Loop</label>':'')+'</fieldset><label for="markdown">README Markdown</label><textarea id="markdown" rows="3" readonly spellcheck="false">'+esc((ANIMATED_EXPORT?clickableEmbed:directEmbed)(location.origin,profile,answers,transparent,animatedEmbed).markdown)+'</textarea><div class="result-actions"><button id="copy" class="btn primary">Copy README embed ↗</button><button id="copy-image" class="btn ghost">Copy image link</button></div><p class="small">'+(PUBLIC_GLASS?'Paste this public SVG image link into your README. Static images are recommended for reduced motion. Choose a gentle turn or explicit loop; playback can vary on GitHub. Click the embed to open the matching orb. PNG downloads are static. The link contains a public snapshot and choices, not identity proof. Nothing is posted automatically.':'This preview link is for testing only. Animated SVG plays one gentle 4-second turn locally; GitHub/Camo playback has not been verified. PNG downloads are static. The link contains a public snapshot and choices, not identity proof. Nothing is posted automatically.')+'</p><a id="open-image" class="text-btn" href="'+esc((ANIMATED_EXPORT?clickableEmbed:directEmbed)(location.origin,profile,answers,transparent,animatedEmbed).image)+'" target="_blank" rel="noopener">Open served SVG ↗</a></div><details class="readme-detail"><summary>Download instead (offline-friendly)</summary><p>Download your image and add it next to README.md in your profile repository. Paste this local-file Markdown instead.</p><label class="sr-only" for="relative">Relative README Markdown</label><textarea id="relative" rows="2" readonly>'+esc(makeEmbed(profile.login,transparent))+'</textarea><div class="result-actions"><button id="download-png" class="btn ghost">PNG ↓</button><button id="download-svg" class="btn ghost">SVG ↓</button><button id="redo" class="btn ghost">Reset choices</button></div></details><button id="start-over" class="text-btn">Create from another profile</button>';
   $('change-style').addEventListener('click',()=>{beginOrbEdit();stage=0;renderStage(true);});
   flow.querySelector('.format').addEventListener('change',e=>{transparent=e.target.value==='art';setArt();refreshEmbed();$('relative').value=makeEmbed(profile.login,transparent);});
-  function refreshEmbed(){const embed=directEmbed(location.origin,profile,answers,transparent,animatedEmbed);$('markdown').value=embed.markdown;$('open-image').href=embed.image;}
-  flow.querySelector('.motion-format').addEventListener('change',e=>{animatedEmbed=e.target.value==='animated';refreshEmbed();announce(animatedEmbed?'Experimental animated image link created.':'Static image link created.');});
+  function refreshEmbed(){const embed=(ANIMATED_EXPORT?clickableEmbed:directEmbed)(location.origin,profile,answers,transparent,animatedEmbed);$('markdown').value=embed.markdown;$('open-image').href=embed.image;}
+  flow.querySelector('.motion-format').addEventListener('change',e=>{animatedEmbed=e.target.value==='loop'?'loop':e.target.value==='animated';refreshEmbed();announce(animatedEmbed?'Experimental animated image link created.':'Static image link created.');});
   $('download-png').addEventListener('click',downloadPng);$('download-svg').addEventListener('click',()=>{save(svgBlob(),filename('svg'));announce('SVG ready — downloaded.');});
   $('redo').addEventListener('click',()=>{answers={...DEFAULT_ANSWERS};transparent=false;animatedEmbed=false;stage=0;renderStage(true);});
   $('start-over').addEventListener('click',()=>{stage=-1;transparent=false;animatedEmbed=false;answers={...DEFAULT_ANSWERS};profile=DEMO;renderStage();$('github-input').focus();$('github-input').scrollIntoView({behavior:'auto',block:'center'});});
-  $('copy-image').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(directEmbed(location.origin,profile,answers,transparent,animatedEmbed).image);announce('Image link copied.');}catch{const f=$('markdown');f.focus();f.select();announce('Select the image URL from the Markdown field.');}});
+  $('copy-image').addEventListener('click',async()=>{try{await navigator.clipboard.writeText((ANIMATED_EXPORT?clickableEmbed:directEmbed)(location.origin,profile,answers,transparent,animatedEmbed).image);announce('Image link copied.');}catch{const f=$('markdown');f.focus();f.select();announce('Select the image URL from the Markdown field.');}});
   $('copy').addEventListener('click',async()=>{const field=$('markdown');try{await navigator.clipboard.writeText(field.value);announce('README Markdown copied.');}catch{field.focus();field.select();announce('Markdown selected. Press Ctrl+C or Command+C.');}});
  }
  if(stage===maxStage){bindGlassControls();if(VISUAL_ONLY)visualOnlyResult();}
  if(focus)focusStage();
 }
-function beginOrbEdit(){if(editingStyle)return;editingStyle=true;editingDraft={answers:{...answers},collection:preferredCollection,preset:preferredPreset,transparent,animatedEmbed,blob:glassBlob,url:glassUrl};}
-function cancelOrbEdit(){const saved=editingDraft;editingStyle=false;editingDraft=null;if(saved){answers=saved.answers;preferredCollection=saved.collection;preferredPreset=saved.preset;transparent=saved.transparent;animatedEmbed=saved.animatedEmbed;}stage=maxStage;renderStage(true);if(saved?.collection==='glass'&&glass&&saved.blob){glassBlob=saved.blob;glassUrl=saved.url;$('save-glass').disabled=false;if(saved.url){$('glass-markdown').value='![My Orbprint]('+saved.url+')';$('open-glass').href=saved.url;$('open-glass').hidden=false;$('bake-glass').hidden=true;$('copy-glass').hidden=false;}fancyGalleryController?.release();glass.freeze().catch(()=>{});}announce('Your previous orb is unchanged.');}
+function beginOrbEdit(){if(editingStyle)return;editingStyle=true;editingDraft={answers:{...answers},collection:preferredCollection,preset:preferredPreset,transparent,animatedEmbed,blob:glassBlob,url:glassUrl,animation:getAnimatedExportState?.()};}
+function cancelOrbEdit(){const saved=editingDraft;editingStyle=false;editingDraft=null;if(saved){answers=saved.answers;preferredCollection=saved.collection;preferredPreset=saved.preset;transparent=saved.transparent;animatedEmbed=saved.animatedEmbed;}stage=maxStage;renderStage(true);if(saved?.collection==='glass'&&glass&&saved.blob){glassBlob=saved.blob;glassUrl=saved.url;$('save-glass').disabled=false;if(saved.url){$('glass-markdown').value=ANIMATED_EXPORT?glassLinkedMarkdown(saved.url):'![My Orbprint]('+saved.url+')';$('open-glass').href=saved.url;$('open-glass').hidden=false;$('bake-glass').hidden=true;$('copy-glass').hidden=false;}fancyGalleryController?.release();glass.freeze().catch(()=>{});}if(saved?.collection==='glass'&&saved.animation)restoreAnimatedExportState?.(saved.animation);announce('Your previous orb is unchanged.');}
 function advanceStage(){stage++;if(stage===1&&preferredCollection==='glass')stage=2;if(stage===maxStage){editingStyle=false;editingDraft=null;}renderStage(true);}
 function showCreationDialog(){const modal=$('creation-mode');if(!modal.open)modal.showModal();}
 $('mode-auto').addEventListener('click',()=>{const choice=automaticStyle(profile);preferredCollection=GLASS_ENABLED?choice.collection:'vector';preferredPreset=choice.preset;answers=choice.answers;editingStyle=false;editingDraft=null;stage=maxStage;$('creation-mode').close();reveal();announce('Your orb is generated from your public account and repository sample.');});
@@ -128,8 +128,8 @@ function initCollectionGallery(){
  vector.querySelectorAll('article').forEach((card,i)=>{card.classList.add('selectable-card');const host=card.querySelector('.gallery-orb');host.setAttribute('role','button');host.setAttribute('aria-label','Choose '+card.querySelector('h3').textContent+'; arrow keys turn the preview');card.addEventListener('click',()=>chooseFromGallery('vector',i));host.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseFromGallery('vector',i);}});});
 }
 
-let glass=null,glassBlob=null,glassUrl='',glassGeneration=0,clearPublicPublish=null;
-function clearGlass(){glassGeneration++;const cleanup=clearPublicPublish;clearPublicPublish=null;const interrupted=cleanup?.();glass?.dispose();glass=null;glassBlob=null;glassUrl='';queueMicrotask(()=>fancyGalleryController?.sync());return interrupted;}
+let glass=null,glassBlob=null,glassUrl='',glassGeneration=0,clearPublicPublish=null,clearAnimatedExport=null,getAnimatedExportState=null,restoreAnimatedExportState=null;
+function clearGlass(){glassGeneration++;const cleanup=clearPublicPublish;clearPublicPublish=null;const animationCleanup=clearAnimatedExport;clearAnimatedExport=null;getAnimatedExportState=null;restoreAnimatedExportState=null;animationCleanup?.();const interrupted=cleanup?.();glass?.dispose();glass=null;glassBlob=null;glassUrl='';queueMicrotask(()=>fancyGalleryController?.sync());return interrupted;}
 function visualOnlyResult(){if(preferredCollection==='glass'){const b=$('bake-glass');if(b)b.textContent='Create PNG';const p=flow.querySelector('.glass-panel');if(p){p.querySelector('.desc').textContent='Protected visual preview. Create your PNG to download it; direct image links are not available yet.';p.querySelector('label[for=glass-markdown]').hidden=true;$('glass-markdown').hidden=true;p.querySelector('.small').textContent='No upload or GitHub write. Direct embeds require the verified database connection.';}}else{const panel=flow.querySelector('.embed-panel');if(panel){panel.hidden=true;$('markdown').value='';$('open-image').removeAttribute('href');}const options=flow.querySelector('.readme-detail');if(options){options.open=true;options.querySelector('summary').textContent='Download your image';}announce('Protected visual preview: download your orb. Direct image links are not available yet.');}}
 function bindGlassControls(){if(!GLASS_ENABLED){preferredCollection='vector';updateResultLabels(false);return;}
  const panel=document.createElement('section');panel.className='embed-panel glass-panel';panel.hidden=true;panel.innerHTML='<p class="step-kicker">YOUR README</p><p class="desc">Your orb is ready. Create its image link for your GitHub profile.</p><div class="result-actions"><button id="bake-glass" class="btn primary">Create README embed</button><button id="copy-glass" class="btn primary" hidden>Copy README embed</button></div><label for="glass-markdown">README Markdown</label><textarea id="glass-markdown" readonly rows="3" placeholder="Create your image link"></textarea><div class="result-actions secondary-export"><button id="resume-glass" class="btn ghost">Resume animation</button><button id="save-glass" class="btn ghost" disabled>Download PNG</button><a id="open-glass" class="text-btn" hidden target="_blank" rel="noopener">Open image</a></div><p class="small">'+(PUBLIC_GLASS?'Download your PNG without uploading it, or publish it to get a public README link. Nothing is posted to GitHub automatically.':'Preview image link only. Nothing is posted to GitHub.')+'</p>';flow.querySelector('.embed-panel').after(panel);
@@ -150,7 +150,8 @@ function bindPublicGlassPublish(panel){
  dialog.innerHTML='<div class="mode-dialog"><p class="step-kicker">HOSTED README IMAGE</p><h2 id="glass-publish-title">Publish this orb?</h2><p>Anyone with the link can see this PNG, including on GitHub. Don’t publish personal or sensitive information. Cloudflare Turnstile checks this action; you do not need an account.</p><p><a href="#hosting-privacy" id="glass-privacy-link">Privacy and removal</a></p><div id="glass-verification-widget"></div><p id="glass-publish-status" role="status" aria-live="polite"></p><div class="result-actions"><button type="button" id="glass-confirm-publish" class="btn primary">Publish publicly</button><button type="button" id="glass-cancel-publish" class="btn ghost">Cancel</button></div></div>';
  panel.append(dialog);
  const submit=lookup('glass-confirm-publish'),cancel=lookup('glass-cancel-publish'),widget=lookup('glass-verification-widget'),status=lookup('glass-publish-status');
- let capturing=false,posting=false,operation=null;
+ let capturing=false,posting=false,operation=null,publishKind='png';
+ const animated=ANIMATED_EXPORT?bindAnimationControls(panel,()=>{publishKind='gif';resetDialog();dialog.querySelector('h2').textContent='Publish this animated orb?';dialog.querySelector('.mode-dialog > p:nth-of-type(2)').textContent='Anyone with the link can see your looping GIF. Never publish sensitive information. Cloudflare checks this action. No account needed.';dialog.showModal();submit.focus();}):null;
  function resetDialog(){status.textContent='';status.removeAttribute('data-error');submit.disabled=false;cancel.disabled=false;submit.textContent='Publish publicly';}
  function cancelOperation(){const prior=operation;operation=null;prior?.abort();posting=false;resetDialog();}
  // Context loss, profile edits and teardown must always release the modal, even
@@ -162,7 +163,7 @@ function bindPublicGlassPublish(panel){
  dialog.addEventListener('close',()=>{if(!dialog.open)cancelOperation();});
  lookup('glass-privacy-link').addEventListener('click',event=>{if(posting){event.preventDefault();return;}dismiss();const details=$('hosting-privacy');if(details)details.open=true;});
  async function capture(){
-  if(!glass||capturing)return null;
+  if(!glass||capturing||animated?.busy())return null;
   if(glassBlob)return glassBlob;
   const instance=glass,revision=++glassGeneration;capturing=true;bake.disabled=true;download.disabled=true;
   try{
@@ -175,10 +176,11 @@ function bindPublicGlassPublish(panel){
  }
  download.disabled=false;
  download.addEventListener('click',async()=>{const blob=await capture();if(blob){save(blob,profile.login+'-'+FANCY_PRESETS[preferredPreset][0].toLowerCase()+'-glass.png');announce('PNG downloaded. Nothing was uploaded.');}});
- bake.addEventListener('click',async()=>{const blob=await capture();if(!blob||!dialog.isConnected)return;resetDialog();dialog.showModal();submit.focus();});
+ bake.addEventListener('click',async()=>{const blob=await capture();if(!blob||!dialog.isConnected)return;publishKind='png';resetDialog();dialog.querySelector('h2').textContent='Publish this orb?';dialog.querySelector('.mode-dialog > p:nth-of-type(2)').textContent='Anyone with the link can see this PNG, including on GitHub. Don’t publish personal or sensitive information. Cloudflare Turnstile checks this action; you do not need an account.';dialog.showModal();submit.focus();});
  submit.addEventListener('click',async()=>{
-  if(submit.disabled||!glassBlob||!dialog.open)return;
-  const instance=glass,revision=glassGeneration,blob=glassBlob;
+  const kind=publishKind,blob=kind==='gif'?animated?.packet():glassBlob;
+  if(submit.disabled||!blob||!dialog.open)return;
+  const instance=glass,revision=glassGeneration;
   operation?.abort();const controller=new AbortController();operation=controller;
   const current=()=>operation===controller&&!controller.signal.aborted&&dialog.open&&isCurrentGlassCapture(revision,instance,glassGeneration,glass);
   submit.disabled=true;submit.textContent='Verifying...';status.textContent='Checking your browser. Complete the challenge if it appears.';status.removeAttribute('data-error');
@@ -187,20 +189,21 @@ function bindPublicGlassPublish(panel){
    if(!current())return;
    const token=await verifyGlassPublisher(widget,{signal:controller.signal});
    if(!current())return;
-   posting=true;cancel.disabled=true;submit.textContent='Publishing...';status.textContent='Publishing your PNG.';
-   const response=await fetch('/glass',{method:'POST',headers:{'Content-Type':'image/png','X-Orbprint-Turnstile':token},body:blob,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
+   posting=true;cancel.disabled=true;submit.textContent='Publishing...';status.textContent='Publishing your '+kind.toUpperCase()+'.';
+   const response=await fetch(kind==='gif'?'/glass-animation':'/glass',{method:'POST',headers:{'Content-Type':kind==='gif'?'application/octet-stream':'image/png','X-Orbprint-Turnstile':token},body:blob,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
    if(!current())return;
    if(!response.ok){
     if(response.status===403)throw Error('Verification expired or was already used. Please try again.');
     if(response.status===429)throw Error('The publishing limit was reached. Try again later or download your PNG.');
     if(response.status===410)throw Error('This image cannot be hosted.');
     if(response.status===503)throw Error('Publishing is temporarily unavailable. Try again later or download your PNG.');
-    throw Error('Could not publish this PNG. Please try again.');
+    throw Error('Could not publish this image. Please try again.');
    }
    const data=await response.json();
    if(!current())return;
-   if(!/^\/glass\/[a-f0-9]{64}\.png$/.test(data?.path))throw Error('Could not read the published image link.');
-   glassUrl=location.origin+data.path;lookup('glass-markdown').value='![My Orbprint]('+glassUrl+')';
+   if(typeof data?.path!=='string'||!/^\/glass\/[a-f0-9]{64}\.(png|gif)$/.test(data.path)||!data.path.endsWith('.'+kind))throw Error('Could not read the published image link.');
+   if(kind==='gif'){posting=false;operation=null;dialog.close();animated.published(location.origin+data.path);announce('Your public animated README image is ready.');return;}
+   glassUrl=location.origin+data.path;lookup('glass-markdown').value=ANIMATED_EXPORT?glassLinkedMarkdown(glassUrl):'![My Orbprint]('+glassUrl+')';
    lookup('open-glass').href=glassUrl;lookup('open-glass').hidden=false;bake.hidden=true;lookup('copy-glass').hidden=false;
    posting=false;operation=null;dialog.close();lookup('copy-glass').focus();announce('Your public README image is ready.');
   }catch(err){
@@ -209,6 +212,37 @@ function bindPublicGlassPublish(panel){
    if(operation===controller){operation=null;posting=false;submit.disabled=false;cancel.disabled=false;submit.textContent='Try publishing again';}
   }
  });
+}
+
+
+function glassLinkedMarkdown(image){return '[![My Orbprint]('+image+')]('+orbRecipe(location.origin,profile,answers,{preset:preferredPreset})+')';}
+function bindAnimationControls(panel,onPublish){
+ const box=document.createElement('section');box.className='animated-export';box.innerHTML='<p class="step-kicker">ANIMATED README</p><p class="desc">Capture a looping GIF of your exact orb. Static PNG remains available for reduced motion. GIFs loop on supporting viewers; click the image to open your interactive orb.</p><div class="result-actions"><button id="make-gif" type="button" class="btn ghost">Create animated GIF</button><button id="cancel-gif" hidden type="button" class="btn ghost">Cancel capture</button></div><p id="gif-status" class="small" role="status"></p><div id="gif-actions" hidden><div class="result-actions"><button id="download-gif" type="button" class="btn ghost">Download GIF</button><button id="publish-gif" type="button" class="btn primary">Publish animated embed</button></div><label for="gif-markdown">README Markdown</label><textarea id="gif-markdown" rows="3" readonly spellcheck="false"></textarea><div class="result-actions"><button id="copy-gif" type="button" class="btn ghost">Copy GIF Markdown</button><a id="open-gif" class="text-btn" hidden target="_blank" rel="noopener">Open hosted GIF</a></div><p id="gif-instructions" class="small">Add orbprint.gif next to README.md in your profile repository. Or publish a hosted GIF without an account.</p></div>';
+ panel.append(box);
+ const find=id=>box.querySelector('#'+id),make=find('make-gif'),cancel=find('cancel-gif'),actions=find('gif-actions'),status=find('gif-status'),field=find('gif-markdown');
+ let controller=null,result=null,hostedUrl='',previousSave=false;
+ const finish=()=>{make.disabled=false;cancel.hidden=true;panel.querySelector('#save-glass').disabled=previousSave;panel.querySelector('#bake-glass').disabled=false;panel.querySelector('#resume-glass').disabled=false;};
+ clearAnimatedExport=()=>{if(controller){controller.abort();controller=null;finish();}result=null;hostedUrl='';};
+ getAnimatedExportState=()=>result?{result,hostedUrl}:null;
+ const showResult=()=>{field.value=glassLinkedMarkdown(hostedUrl||'orbprint.gif');const link=find('open-gif');if(hostedUrl){link.href=hostedUrl;link.hidden=false;}else{link.hidden=true;link.removeAttribute('href');}find('gif-instructions').textContent=hostedUrl?'This hosted GIF is public. Paste its Markdown into your profile README.':'Add orbprint.gif next to README.md in your profile repository. Or publish a hosted GIF without signing in.';actions.hidden=false;status.textContent=hostedUrl?'Hosted animated GIF ready.':'Animated GIF ready ('+Math.round(result.blob.size/1024)+' KiB). Nothing was uploaded.';};
+ restoreAnimatedExportState=saved=>{result=saved.result;hostedUrl=saved.hostedUrl;showResult();};
+ make.addEventListener('click',async()=>{
+  if(controller||!glass||panel.querySelector('#bake-glass').disabled)return;
+  const instance=glass,ctl=new AbortController();controller=ctl;result=null;hostedUrl='';actions.hidden=true;make.disabled=true;cancel.hidden=false;previousSave=panel.querySelector('#save-glass').disabled;panel.querySelector('#save-glass').disabled=true;panel.querySelector('#bake-glass').disabled=true;panel.querySelector('#resume-glass').disabled=true;
+  status.textContent='Capturing the animation locally...';
+  try{
+   fancyGalleryController?.release();
+   const captured=await instance.captureAnimation({signal:ctl.signal,onProgress:(done,total)=>{if(controller===ctl)status.textContent='Capturing frame '+done+' of '+total+'...';}});
+   if(controller!==ctl||instance!==glass)return;
+   result=captured;showResult();
+  }catch(err){if(controller===ctl)status.textContent=err.name==='AbortError'?'Capture canceled.':'Could not capture GIF. Your static image remains available.';}
+  finally{if(controller===ctl){controller=null;finish();}}
+ });
+ cancel.addEventListener('click',()=>controller?.abort());
+ find('download-gif').addEventListener('click',()=>{if(result)save(result.blob,'orbprint.gif');});
+ find('publish-gif').addEventListener('click',()=>{if(result)onPublish();});
+ find('copy-gif').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='GIF Markdown copied.';}catch{field.focus();field.select();status.textContent='GIF Markdown selected. Copy it using your keyboard.';}});
+ return {busy:()=>Boolean(controller),packet:()=>result?.packet,published:url=>{hostedUrl=url;showResult();find('copy-gif').focus();}};
 }
 
 const galleryInfo=[
@@ -259,6 +293,7 @@ function attachMotion(el){
  el.addEventListener('keydown',e=>{if(motionPaused||reduced.matches)return;if(e.key==='Escape'||e.key==='Home'){clear();return}const deltas={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,4],ArrowDown:[0,-4]};if(!deltas[e.key])return;e.preventDefault();const [dx,dy]=deltas[e.key];kx=clamp(kx+dx,-16,16);ky=clamp(ky+dy,-10,10);update(ky,kx,kx*2);});
 }
 targets.forEach(attachMotion);applyMotion();initCollectionGallery();
+if(ANIMATED_EXPORT&&/^#(?:orb|loop|glass)=/.test(location.hash)){try{const recipe=parseOrbRecipe(location.hash);if(recipe.kind==='glass'&&!GLASS_ENABLED)throw Error('Glass unavailable');profile=recipe.profile;answers=recipe.answers;transparent=recipe.transparent;animatedEmbed=recipe.animated;preferredCollection=recipe.kind==='glass'?'glass':'vector';preferredPreset=recipe.preset??0;stage=maxStage;reveal();announce('Matching public orb snapshot restored.');}catch{announce('This orb recipe is invalid or unavailable. Create a new orb instead.',true,$('hero-status'));}}
 if(location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).has('verify-export')){
  (async()=>{try{const results=[];for(const art of [false,true]){const svg=new Blob([renderOrb(profile,undefined,!art,answers)],{type:'image/svg+xml'});const parsed=new DOMParser().parseFromString(await svg.text(),'image/svg+xml');if(parsed.querySelector('parsererror'))throw Error('Invalid SVG');const png=await encodePng(svg,art),data=new Uint8Array(await png.arrayBuffer()),view=new DataView(data.buffer);if(data[0]!==137||String.fromCharCode(...data.slice(1,4))!=='PNG'||view.getUint32(16)!==960||view.getUint32(20)!==(art?920:1000))throw Error('Invalid PNG');results.push('SVG '+svg.size+' / PNG '+png.size+' bytes, 960×'+(art?920:1000));}announce('Export self-test PASSED: '+results.join('; ')+'. No downloads.');}catch(e){announce('Export self-test FAILED: '+e.message,true);}})();
 }

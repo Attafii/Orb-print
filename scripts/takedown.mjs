@@ -20,7 +20,9 @@ try{
   const removed=(await sql`SELECT orbprint.takedown_image(${digest}) AS removed`)[0];
   console.log(removed?.removed?'Artwork removed and digest blocked.':'No stored artwork; digest blocked.');
  }
+ const hasGif=(await sql`SELECT to_regclass('orbprint.artwork_gif') IS NOT NULL AS enabled`)[0]?.enabled===true;
  const status=(await sql`SELECT EXISTS(SELECT 1 FROM orbprint.artwork WHERE digest=${digest}) AS stored,EXISTS(SELECT 1 FROM orbprint.artwork_ban WHERE digest=${digest}) AS blocked`)[0];
+ if(hasGif){const row=(await sql`SELECT EXISTS(SELECT 1 FROM orbprint.artwork_gif WHERE digest=${digest}) AS stored`)[0];if(typeof row?.stored!=='boolean')throw Error('GIF verification unavailable');status.stored||=row.stored;}
  console.log(JSON.stringify(status));
  if(mode==='--confirm'&&(status?.stored!==false||status?.blocked!==true))process.exitCode=1;
 }catch{

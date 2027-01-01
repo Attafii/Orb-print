@@ -210,10 +210,11 @@ export function renderOrb(profile, paletteIndex, card=false, answers=null, optio
  for(let i=0;i<(NEW_FAMILIES.includes(family)?5:16);i++){const a=cr()*Math.PI*2,d=Math.sqrt(cr())*120,r=34+cr()*42;
   clouds+='<circle cx="'+f(240+Math.cos(a)*d)+'" cy="'+f(230+Math.sin(a)*d)+'" r="'+f(r)+'" fill="url(#mist)" opacity="'+f(.12+cr()*.15)+'"/>';
  }
- const motion=options?.interactive?' class="orb-surface"':options?.animated?'':'';
-  const texture=options?.interactive||options?.animated?'<g'+motion+'>'+clouds+strokes+sparks+(options.animated?'<animateTransform attributeName="transform" type="rotate" values="0 240 230;24 240 230;0 240 230" keyTimes="0;0.5;1" dur="4s" repeatCount="1" fill="remove"/>':'')+'</g>':clouds+strokes+sparks;
+ const motion=options?.interactive?' class="orb-surface"':options?.loop?' class="orb-loop-motion"':'';
+  const animatedTexture=options?.interactive||options?.animated?'<g'+motion+'>'+clouds+strokes+sparks+(options.animated?'<animateTransform attributeName="transform" type="rotate" values="0 240 230;24 240 230;0 240 230" keyTimes="0;0.5;1" dur="4s" repeatCount="'+(options.loop?'indefinite':'1')+'" fill="remove"/>':'')+'</g>':clouds+strokes+sparks;
+  const texture=animatedTexture+(options?.loop?'<g class="orb-loop-static" display="none">'+clouds+strokes+sparks+'</g>':'');
   const bg=card?'<rect width="480" height="500" rx="28" fill="#0a0d1a"/><path d="M36 40h408M36 420h408" stroke="#252d43"/>':'';
-  return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Generated developer orb for '+xml(profile.login)+'" viewBox="0 0 '+size+' '+(card?500:460)+'" width="480" height="'+(card?500:460)+'"><defs>'+
+  return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Generated developer orb for '+xml(profile.login)+'" viewBox="0 0 '+size+' '+(card?500:460)+'" width="480" height="'+(card?500:460)+'">'+(options?.loop?'<style>'+LOOP_STYLE+'</style>':'')+'<defs>'+
     '<radialGradient id="halo"><stop offset="60%" stop-color="'+glow+'" stop-opacity=".12"/><stop offset="78%" stop-color="'+mid+'" stop-opacity=".16"/><stop offset="100%" stop-color="'+mid+'" stop-opacity="0"/></radialGradient>'+
     '<radialGradient id="body" cx="33%" cy="23%" r="75%"><stop stop-color="'+light+'"/><stop offset="20%" stop-color="'+glow+'"/><stop offset="48%" stop-color="'+mid+'"/><stop offset="86%" stop-color="'+dark+'"/><stop offset="100%" stop-color="#090b23"/></radialGradient>'+
     '<radialGradient id="focus" cx="35%" cy="25%" r="73%"><stop stop-color="white" stop-opacity=".66"/><stop offset="48%" stop-color="'+glow+'" stop-opacity=".12"/><stop offset="87%" stop-color="#080a24" stop-opacity=".22"/><stop offset="100%" stop-color="'+glow+'" stop-opacity=".4"/></radialGradient>'+
@@ -314,3 +315,27 @@ export function automaticStyle(profile){
  const flow=['quiet','fluid','charged'][pick(0x4155544f464c4f57n,3)],presence=['subtle','balanced','statement'][pick(0x4155544f50524553n,3)];
  return {collection,preset,answers:{build,atmosphere:'auto',flow,presence}};
 }
+
+// Explicit fragment-only restore of validated immutable public snapshots.
+// The public image server never receives the fragment or any extra data.
+export function orbRecipe(origin,profile,answers,{transparent=false,animated=false,preset=null}={}){
+ const token=makeOrbToken(profile,answers,transparent,Boolean(animated));
+ const fragment=preset===null?(animated==='loop'?'loop':'orb')+'='+token:'glass='+preset+'.'+token;
+ return new URL('/#'+fragment,origin).href;
+}
+export function parseOrbRecipe(hash){
+ if(typeof hash!=='string'||hash.length>4120)throw Error('Invalid orb recipe');
+ const found=/^#(orb|loop|glass)=((?:[0-9]{1,2}\.)?[-_A-Za-z0-9]+)$/.exec(hash);if(!found)throw Error('Invalid orb recipe');
+ let token=found[2],preset=null;const kind=found[1];
+ if(kind==='glass'){const match=/^(0|[1-9]|10)\.([-_A-Za-z0-9]+)$/.exec(token);if(!match)throw Error('Invalid Glass recipe');preset=Number(match[1]);token=match[2];}
+ const data=parseOrbToken(token);
+ if(data.version<4||makeOrbToken(data.profile,data.answers,data.transparent,data.animated)!==token||kind==='loop'&&!data.animated||kind==='glass'&&(data.transparent||data.animated))throw Error('Invalid canonical recipe');
+ return {...data,animated:kind==='loop'?'loop':data.animated,preset,kind};
+}
+export function clickableEmbed(origin,profile,answers,transparent=false,animated=false){
+ const e=directEmbed(origin,profile,answers,transparent,Boolean(animated));
+ if(animated==='loop')e.image=e.image.replace('/orb/','/orb-loop/');
+ return {...e,markdown:'[![My Orbprint]('+e.image+')]('+orbRecipe(origin,profile,answers,{transparent,animated})+')'};
+}
+
+export const LOOP_STYLE=".orb-loop-static{display:none}@media(prefers-reduced-motion:reduce){.orb-loop-motion{display:none}.orb-loop-static{display:inline}}";
