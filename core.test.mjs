@@ -24,7 +24,7 @@ test('sparse profiles render safely and markup attributes are escaped',()=>{
   assert.match(image,/&quot;/);assert.doesNotMatch(image,/<script|onload="/);assert.match(image,/<svg/);
 });
 test('README uses a valid relative filename and rejects invalid login',()=>{
-  assert.equal(makeEmbed('test-person'),'![Developer orbit for @test-person](./test-person-orb.png)');assert.equal(makeEmbed('test-person',true),'![Developer orbit for @test-person](./test-person-orb-transparent.png)');assert.throws(()=>makeEmbed('../bad'));
+  assert.equal(makeEmbed('test-person'),'<p align="center">\n  <img src="./test-person-orb.png" alt="Developer orbit for @test-person">\n</p>');assert.equal(makeEmbed('test-person',true),'<p align="center">\n  <img src="./test-person-orb-transparent.png" alt="Developer orbit for @test-person">\n</p>');assert.throws(()=>makeEmbed('../bad'));
 });
 test('GitHub requests use fixed paths and only explicit public endpoints',async ()=>{
   const paths=[];const p=await fetchProfile('test-person',{fetcher:async url=>{paths.push(url);return response(paths.length===1?user:[]);}});
@@ -66,7 +66,7 @@ test('snapshot token is deterministic, bounded, and reproduces the original imag
  const bad=Buffer.from(JSON.stringify([2,42,'Test',false,[],{...DEFAULT_ANSWERS,build:'<script>'},false])).toString('base64url');assert.throws(()=>parseOrbToken(bad));
  const embed=directEmbed('http://127.0.0.1:4329',DEMO,choices,true);
  assert.equal(embed.image,'http://127.0.0.1:4329/orb/'+token+'.svg');
- assert.equal(embed.markdown,'![My Orbprint]('+embed.image+')');
+ assert.equal(embed.markdown,'<p align="center">\n  <img src="'+embed.image+'" alt="My Orbprint">\n</p>');
 });
 test('static image endpoint serves SVG with safe headers and rejects invalid requests',async()=>{
  const target=directEmbed('http://127.0.0.1:4329',DEMO,DEFAULT_ANSWERS,false).image;
@@ -149,15 +149,16 @@ test('new families provide structural landmarks independent of their identity la
 
 test('README embeds carry only artwork and existing recipe, badge paths use the same tokens',()=>{
  const origin='https://orbprint.vercel.app',a=DEFAULT_ANSWERS,image=origin+'/glass/'+'a'.repeat(64)+'.png',recipe=orbRecipe(origin,DEMO,a,{preset:2});
- assert.equal(readmeImageEmbed(image),'![My Orbprint]('+image+')');assert.equal(readmeImageEmbed(image,recipe),'[![My Orbprint]('+image+')]('+recipe+')');
- const gif=image.replace('.png','.gif');assert.equal(readmeImageEmbed(gif,recipe),'[![My Orbprint]('+gif+')]('+recipe+')');assert.equal(readmeImageEmbed('orbprint.gif',recipe),'[![My Orbprint](orbprint.gif)]('+recipe+')');
+ const center=(s)=>'<p align="center">\n  '+s+'\n</p>',element=(src)=>'<img src="'+src+'" alt="My Orbprint">',linked=(src,href)=>'<a href="'+href+'">'+element(src)+'</a>';
+ assert.equal(readmeImageEmbed(image),center(element(image)));assert.equal(readmeImageEmbed(image,recipe),center(linked(image,recipe)));
+ const gif=image.replace('.png','.gif');assert.equal(readmeImageEmbed(gif,recipe),center(linked(gif,recipe)));assert.equal(readmeImageEmbed('orbprint.gif',recipe),center(linked('orbprint.gif',recipe)));
  for(const motion of [false,true,'loop']){
   const e=clickableEmbed(origin,DEMO,a,true,motion),link=orbRecipe(origin,DEMO,a,{transparent:true,animated:motion});
   const old=directEmbed(origin,DEMO,a,true,Boolean(motion)).image;
   assert.equal(e.image,old.replace('/orb/',motion==='loop'?'/orb-loop-badge/':'/orb-badge/'));
   assert.doesNotMatch(e.markdown,/<sub>|Made with Orbprint/i);
-  if(motion==='loop'){const still=directEmbed(origin,DEMO,a,true,false,true).image;assert.equal(e.markdown,'<a href="'+link+'">\n  <picture>\n    <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n    <img src="'+still+'" alt="My Orbprint">\n  </picture>\n</a>');}
-  else assert.equal(e.markdown,'[![My Orbprint]('+e.image+')]('+link+')');
+  if(motion==='loop'){const still=directEmbed(origin,DEMO,a,true,false,true).image;assert.equal(e.markdown,center('<a href="'+link+'">\n    <picture>\n      <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n      <img src="'+still+'" alt="My Orbprint">\n    </picture>\n  </a>'));}
+  else assert.equal(e.markdown,center(linked(e.image,link)));
  }
 });
 test('new badge artwork is opt-in and noninteractive, preserves transparent geometry and immutable legacy route',async()=>{

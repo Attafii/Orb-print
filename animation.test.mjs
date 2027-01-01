@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ANIMATION_BYTES,ANIMATION_WIDTH,ANIMATION_HEIGHT,ANIMATION_COUNT,animationTime,canonicalizeAnimation} from './animation.mjs';
+import {ANIMATION_BYTES,ANIMATION_WIDTH,ANIMATION_HEIGHT,ANIMATION_COUNT,animationTime,canonicalizeAnimation,ANIMATION_V2_COUNT,ANIMATION_V2_UNIQUE,ANIMATION_V2_BYTES,ANIMATION_V2_WIDTH,ANIMATION_V2_HEIGHT,ANIMATION_V2_COLORS,ANIMATION_V2_DELAY,canonicalizeAnimationV2,animationTimeV2} from './animation.mjs';
 import {DEMO,DEFAULT_ANSWERS,orbRecipe,parseOrbRecipe,clickableEmbed,directEmbed,renderOrb,LOOP_STYLE} from './core.mjs';
 test('identical indexed pixels canonicalize regardless of palette order or unused colors',()=>{
  const a=new Uint8Array(ANIMATION_BYTES),b=new Uint8Array(ANIMATION_BYTES),pixels=ANIMATION_WIDTH*ANIMATION_HEIGHT,step=pixels+768;
@@ -15,6 +15,18 @@ test('recipe restores exact canonical public snapshot and rejects malformed or c
  const u=orbRecipe(base,DEMO,a,{preset:7}),glass=parseOrbRecipe(new URL(u).hash);
  assert.equal(glass.preset,7);assert.equal(glass.profile.login,DEMO.login);assert.deepEqual(glass.answers,a);
  const loop=clickableEmbed(base,DEMO,a,true,'loop');assert.match(loop.image,/\/orb-loop-badge\//);assert.equal(parseOrbRecipe(new URL(loop.markdown.match(/href="([^"]+)"/)[1]).hash).animated,'loop');
- assert.match(loop.markdown,/<picture>/);assert.ok(loop.markdown.includes('<source media="(prefers-reduced-motion: no-preference)" srcset="'+loop.image+'">'));assert.ok(loop.markdown.includes('<img src="'+directEmbed(base,DEMO,a,true,false,true).image+'" alt="My Orbprint">'));assert.match(clickableEmbed(base,DEMO,a,true,true).markdown,/^\[!\[/);assert.throws(()=>parseOrbRecipe(new URL(u).hash.replace('glass=7.','glass=11.')));assert.throws(()=>parseOrbRecipe('#orb=bad'));assert.throws(()=>parseOrbRecipe('#loop='+directEmbed(base,DEMO,a).image.split('/').pop().slice(0,-4)));
+ assert.match(loop.markdown,/<picture>/);assert.ok(loop.markdown.includes('<source media="(prefers-reduced-motion: no-preference)" srcset="'+loop.image+'">'));assert.ok(loop.markdown.includes('<img src="'+directEmbed(base,DEMO,a,true,false,true).image+'" alt="My Orbprint">'));assert.match(clickableEmbed(base,DEMO,a,true,true).markdown,/^<p align="center">\n  <a href=/);assert.throws(()=>parseOrbRecipe(new URL(u).hash.replace('glass=7.','glass=11.')));assert.throws(()=>parseOrbRecipe('#orb=bad'));assert.throws(()=>parseOrbRecipe('#loop='+directEmbed(base,DEMO,a).image.split('/').pop().slice(0,-4)));
  const ordinary=renderOrb(DEMO,undefined,true,a,{animated:true}),loopSvg=renderOrb(DEMO,undefined,true,a,{animated:true,loop:true});assert.match(ordinary,/repeatCount="1"/);assert.doesNotMatch(ordinary,/orb-loop/);assert.match(loopSvg,/repeatCount="indefinite"/);assert.ok(loopSvg.includes(LOOP_STYLE));
+});
+
+test('V2 compact mirrored packet is fixed-size, canonical and bounded; v1 remains unchanged',()=>{
+ assert.equal(ANIMATION_BYTES,2986896);assert.equal(ANIMATION_V2_BYTES,2036192);assert.equal(ANIMATION_V2_COUNT,36);assert.equal(ANIMATION_V2_UNIQUE,19);assert.equal(ANIMATION_V2_DELAY,120);
+ const p=new Uint8Array(ANIMATION_V2_BYTES),q=new Uint8Array(ANIMATION_V2_BYTES),pixels=ANIMATION_V2_WIDTH*ANIMATION_V2_HEIGHT,palette=ANIMATION_V2_COLORS*3,step=pixels+palette;
+ for(let i=0;i<ANIMATION_V2_UNIQUE;i++){const pos=i*step;p.set([11,22,33,130,155,170],pos);q.set([130,155,170,11,22,33,99,99,99],pos);for(let j=0;j<pixels;j++){const bit=(j+i)%7===0?1:0;p[pos+palette+j]=bit;q[pos+palette+j]=1-bit;}}
+ const bytes=canonicalizeAnimationV2(p);assert.deepEqual(bytes,canonicalizeAnimationV2(q));assert.equal(Buffer.from(bytes.slice(0,6)).toString(),'GIF89a');
+ assert.throws(()=>canonicalizeAnimationV2(p.subarray(1)));assert.throws(()=>canonicalizeAnimationV2(new Uint8Array(ANIMATION_BYTES)));
+ p[palette]=ANIMATION_V2_COLORS;assert.throws(()=>canonicalizeAnimationV2(p),/palette index/);assert.throws(()=>animationTimeV2(19));assert.ok(animationTimeV2(18)>animationTimeV2(17));
+ const entropy=new Uint8Array(ANIMATION_V2_BYTES);let state=0x12345678;const rand=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return state>>>0;};
+ for(let i=0;i<ANIMATION_V2_UNIQUE;i++){const offset=i*step;for(let j=0;j<palette;j++)entropy[offset+j]=rand()&255;for(let j=palette;j<step;j++)entropy[offset+j]=rand()%ANIMATION_V2_COLORS;}
+ assert.throws(()=>canonicalizeAnimationV2(entropy),/size limit/);
 });

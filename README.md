@@ -48,26 +48,32 @@ For an Orbprint vector, copy the hosted Markdown. For a Fancy Orb glass design, 
 For example, this is the fictional hosted SVG above:
 
 ```markdown
-![My developer orb](https://orbprint.vercel.app/orb/WzQsIjQyOCIsIm5vdmEtbGFicyIsdHJ1ZSxbIlR5cGVTY3JpcHQiLCJSdXN0IiwiVHlwZVNjcmlwdCIsIkphdmFTY3JpcHQiLCJQeXRob24iXSx7ImJ1aWxkIjoiaW50ZXJmYWNlcyIsImF0bW9zcGhlcmUiOiJhdXRvIiwiZmxvdyI6ImZsdWlkIiwicHJlc2VuY2UiOiJiYWxhbmNlZCJ9LGZhbHNlLGZhbHNlXQ.svg)
+<p align="center">
+  <img src="https://orbprint.vercel.app/orb/WzQsIjQyOCIsIm5vdmEtbGFicyIsdHJ1ZSxbIlR5cGVTY3JpcHQiLCJSdXN0IiwiVHlwZVNjcmlwdCIsIkphdmFTY3JpcHQiLCJQeXRob24iXSx7ImJ1aWxkIjoiaW50ZXJmYWNlcyIsImF0bW9zcGhlcmUiOiJhdXRvIiwiZmxvdyI6ImZsdWlkIiwicHJlc2VuY2UiOiJiYWxhbmNlZCJ9LGZhbHNlLGZhbHNlXQ.svg" alt="My developer orb">
+</p>
 ```
 
 And the hosted fictional Glass PNG:
 
 ```markdown
-![My glass orb](https://orbprint.vercel.app/glass/8adc10c562df572b3acddb214ccb776cf62c1315aff3e87a71ea6084a03a9e46.png)
+<p align="center">
+  <img src="https://orbprint.vercel.app/glass/8adc10c562df572b3acddb214ccb776cf62c1315aff3e87a71ea6084a03a9e46.png" alt="My glass orb">
+</p>
 ```
 
 Replace the example links with your own generated links. New artwork has a compact designed “Made with Orbprint” badge inside dark cards and beneath transparent vector orbs. The badge is part of the image, not a separate link. Earlier hosted artwork remains unchanged. Alternatively, download a static image and commit it alongside your README:
 
 ```markdown
-![My developer orb](./assets/my-orb.png)
+<p align="center">
+  <img src="./assets/my-orb.png" alt="My developer orb">
+</p>
 ```
 
 The repo-owned file option does not depend on Orbprint hosting. See [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme).
 
 ## Animated README exports (release candidate)
 
-The opt-in animation release adds a one-turn or looping vector SVG and genuine 22-frame, 4.4-second Fancy Orb GIF. Visitors can download the GIF without publishing, or explicitly verify and publish a shared-quota hosted GIF. If an upload response is lost, Orbprint checks the exact GIF digest without repeating the upload. Use **Check hosted link** after capturing the same image to verify an existing public link without a new upload or verification challenge. Generated README markup links to the exact interactive snapshot. The looping SVG uses a GitHub-supported HTML picture with a static default and animation for viewers that indicate no reduced-motion preference. Direct image URLs remain available, but can animate even when reduced motion is enabled. Animated GIFs may loop in viewers without an automatic static fallback; choose PNG for static artwork. GitHub playback can vary. See [animation verification and storage](docs/ANIMATED_STORAGE.md).
+The opt-in animation release adds a one-turn or looping vector SVG and genuine 36-frame, 4.32-second Fancy Orb GIF (8.33 fps). Visitors can download the GIF without publishing, or explicitly verify and publish a shared-quota hosted GIF. If an upload response is lost, Orbprint checks the exact GIF digest without repeating the upload. Use **Check hosted link** after capturing the same image to verify an existing public link without a new upload or verification challenge. Generated README markup is horizontally centered wherever pasted and links to the exact interactive snapshot. The looping SVG uses a GitHub-supported HTML picture with a static default and animation for viewers that indicate no reduced-motion preference. Direct image URLs remain available, but can animate even when reduced motion is enabled. Animated GIFs may loop in viewers without an automatic static fallback; choose PNG for static artwork. GitHub playback can vary. See [animation verification and storage](docs/ANIMATED_STORAGE.md).
 
 <p align="center"><img src="docs/media/orbprint-animated-demo.gif" width="245" alt="Locally captured animated Lumen Fancy Orb for the fictional nova-labs profile"></p>
 

@@ -118,7 +118,7 @@ try{
  await page.locator('#copy-glass:visible').waitFor({timeout:30000});
  const markdown=await page.locator('#glass-markdown').inputValue();assert.doesNotMatch(markdown,/<sub>|Made with Orbprint/i);
  const pngUrl=await page.locator('#open-glass').getAttribute('href');await page.locator('#copy-glass').click();assert.equal(await page.evaluate(()=>window.fixtureClipboard),markdown);
- assert.match(markdown,/!\[My Orbprint\]\(http:\/\/127\.0\.0\.1:\d+\/glass\/[a-f0-9]{64}\.png\)/);
+ assert.match(markdown,/^<p align="center">\n  <img src="http:\/\/127\.0\.0\.1:\d+\/glass\/[a-f0-9]{64}\.png" alt="My Orbprint">/);
  const png=await fetch(pngUrl),data=Buffer.from(await png.arrayBuffer());
  assert.equal(png.status,200);assert.equal(png.headers.get('content-type'),'image/png');
  assert.equal(createHash('sha256').update(data).digest('hex'),new URL(pngUrl).pathname.slice(7,-4));await writeFile(join(qa,'glass-badge-hosted.png'),data);const badge=await page.evaluate(async url=>{const img=await createImageBitmap(await (await fetch(url)).blob());const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const px=ctx.getImageData(298,940,364,48).data;let bright=0;for(let i=0;i<px.length;i+=4)if(px[i]>180&&px[i+1]>180&&px[i+2]>180)bright++;return {w:img.width,h:img.height,bright};},pngUrl);assert.equal(badge.w,960);assert.equal(badge.h,1000);assert.ok(badge.bright>500,JSON.stringify(badge));

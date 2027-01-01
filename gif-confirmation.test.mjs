@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import {ANIMATION_BYTES,canonicalizeAnimation} from './animation.mjs';
+import {ANIMATION_BYTES,canonicalizeAnimation,ANIMATION_V2_BYTES,canonicalizeAnimationV2} from './animation.mjs';
 import {gifContentIdentity,confirmHostedGif,publishGifPacket} from './turnstile-client.mjs';
 const packet=new Uint8Array(ANIMATION_BYTES),gif=Buffer.from(canonicalizeAnimation(packet));
 const identity=await gifContentIdentity(new Blob([gif],{type:'image/gif'}));
@@ -56,4 +56,12 @@ test('definite invalid/rate/blocked publish errors do not probe; cancellation pr
   let calls=0;await assert.rejects(publishGifPacket(packet,identity,'fixture',{signal:ctl().signal,fetcher:async()=>{calls++;return new Response(null,{status:code});}}),e=>e.definite===true);assert.equal(calls,1);
  }
  const controller=ctl();let calls=0;await assert.rejects(publishGifPacket(packet,identity,'fixture',{signal:controller.signal,fetcher:async()=>{calls++;controller.abort();throw Error('canceled');}}),e=>e.name==='AbortError');assert.equal(calls,1);
+});
+
+test('V2 retries only read-only confirmation via exact identity and uses compact upload route',async()=>{
+ const compact=new Uint8Array(ANIMATION_V2_BYTES),data=canonicalizeAnimationV2(compact),id=await gifContentIdentity(new Blob([data],{type:'image/gif'}));let posts=0,heads=0;
+ const resolved=await publishGifPacket(compact,id,'fixture',{version:2,signal:ctl().signal,delays:[0],fetcher:async(p,opts)=>{
+  if(opts.method==='POST'){posts++;assert.equal(p,'/glass-animation-v2');assert.equal(opts.body.byteLength,ANIMATION_V2_BYTES);throw Error('lost response');}
+  heads++;assert.equal(p,id.path);assert.equal(opts.headers['X-Orbprint-Turnstile'],undefined);return new Response(null,{status:200,headers:{'content-type':'image/gif','content-length':String(data.length),etag:id.etag}});
+ }});assert.equal(resolved,id.path);assert.equal(posts,1);assert.equal(heads,1);
 });
