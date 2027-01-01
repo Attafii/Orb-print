@@ -76,12 +76,12 @@ export function mountGlass(host,profile,answers,{paused=()=>false,onFallback=()=
  const ctx=output.getContext('2d',{alpha:false});
  if(!ctx){gl.deleteBuffer(buffer);gl.deleteProgram(prog);gl.getExtension('WEBGL_lose_context')?.loseContext();throw Error('Compositor unavailable');}
  host.replaceChildren(output);
- let disposed=false,visible=true,frozen=false,suspended=false,raf=0,last=0,elapsed=0,dx=0,dy=0,frames=0,drag=null,size=0,qualityScale=1,avgCost=0,frameGap=50,hostWidth=host.clientWidth;const resizeObserver=new ResizeObserver(()=>{hostWidth=host.clientWidth;});resizeObserver.observe(host);
+ let disposed=false,visible=true,frozen=false,capturingAnimation=false,suspended=false,raf=0,last=0,elapsed=0,dx=0,dy=0,frames=0,drag=null,size=0,qualityScale=1,avgCost=0,frameGap=50,hostWidth=host.clientWidth;const resizeObserver=new ResizeObserver(()=>{hostWidth=host.clientWidth;});resizeObserver.observe(host);
  const colors=spec.palette.slice(1).map(rgb);
  const set=(n,v)=>gl.uniform1f(u[n],v);
- function draw(t,quality=false){
+ function draw(t,quality=false,exportSize=700){
   if(disposed||gl.isContextLost())return false;
-  const start=performance.now();const desired=quality?700:Math.round(clamp(hostWidth*Math.min(devicePixelRatio||1,1.15)*.65*qualityScale,136,280));
+  const start=performance.now();const desired=quality?exportSize:Math.round(clamp(hostWidth*Math.min(devicePixelRatio||1,1.15)*.65*qualityScale,136,280));
   if(size!==desired){source.width=source.height=desired;size=desired;gl.viewport(0,0,size,size);gl.uniform2f(u.uRes,size,size);}
   gl.uniform3fv(u.uBg,rgb(bg));gl.uniform3fv(u.uAnchor,spec.anchor||colors[3]);gl.uniform3fv(u.uC0,colors[0]);gl.uniform3fv(u.uC1,colors[1]);gl.uniform3fv(u.uC2,colors[2]);
   set('uTime',t);set('uPhase',spec.phase);set('uAudio',0);set('uSpin',spec.spin+t*spec.frequency+dx);set('uPitch',spec.pitch+dy);set('uRoll',spec.roll);set('uMotion',0);set('uArch',spec.arch);set('uLens',quality?(spec.isFancyPreset?.4:.035):0);set('uStarDensity',spec.density);set('uFidelity',quality?1:.62);
@@ -105,7 +105,29 @@ export function mountGlass(host,profile,answers,{paused=()=>false,onFallback=()=
  output.addEventListener('pointerdown',down);output.addEventListener('pointermove',move);output.addEventListener('pointerleave',up);output.addEventListener('pointercancel',up);output.addEventListener('pointerup',up);output.addEventListener('keydown',key);output.tabIndex=0;
  function dispose(){if(disposed)return;disposed=true;observer.disconnect();resizeObserver.disconnect();document.removeEventListener('visibilitychange',sync);if(raf)cancelAnimationFrame(raf);source.removeEventListener('webglcontextlost',lost);gl.deleteProgram(prog);gl.deleteBuffer(buffer);gl.getExtension('WEBGL_lose_context')?.loseContext();output.remove();}
  draw(0);sync();
- return {backend:family,sync,dispose,isActive:shouldRun,suspend(){suspended=true;sync();},unsuspend(){suspended=false;sync();},resume(){frozen=false;sync();},async freeze(){if(disposed)throw Error('Glass unavailable');frozen=true;sync();dx=dy=0;if(!draw(0,true))throw Error('Could not freeze shader');const blob=await new Promise(r=>output.toBlob(r,'image/png'));if(!blob)throw Error('PNG capture unavailable');return blob;},get frames(){return frames;}};
+ return {backend:family,sync,dispose,isActive:shouldRun,suspend(){suspended=true;sync();},unsuspend(){suspended=false;sync();},resume(){if(!capturingAnimation){frozen=false;sync();}},async freeze(){if(disposed||capturingAnimation)throw Error('Glass unavailable');frozen=true;sync();dx=dy=0;if(!draw(0,true))throw Error('Could not freeze shader');const blob=await new Promise(r=>output.toBlob(r,'image/png'));if(!blob)throw Error('PNG capture unavailable');return blob;},async captureAnimation({signal,onProgress=()=>{}}={}){
+  if(disposed||capturingAnimation)throw Error('Glass unavailable');
+  capturingAnimation=true;
+  const old={frozen,dx,dy,elapsed};frozen=true;sync();dx=dy=0;
+  try{
+   const {ANIMATION_BYTES,ANIMATION_COUNT,ANIMATION_WIDTH,ANIMATION_HEIGHT,animationTime,encodeAnimationFrame,canonicalizeAnimation}=await import('./animation.mjs');
+   const sample=document.createElement('canvas');sample.width=ANIMATION_WIDTH;sample.height=ANIMATION_HEIGHT;
+   const sampleCtx=sample.getContext('2d',{alpha:false,willReadFrequently:true});if(!sampleCtx)throw Error('Animation compositor unavailable');
+   const packet=new Uint8Array(ANIMATION_BYTES);
+   for(let i=0;i<ANIMATION_COUNT;i++){
+    signal?.throwIfAborted();if(disposed||!draw(animationTime(i),true,350))throw Error('GPU unavailable');
+    sampleCtx.drawImage(output,0,0,sample.width,sample.height);
+    encodeAnimationFrame(sampleCtx.getImageData(0,0,sample.width,sample.height).data,packet,i);
+    onProgress(i+1,ANIMATION_COUNT);
+    await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   signal?.throwIfAborted();if(disposed)throw Error('GPU unavailable');
+   const bytes=canonicalizeAnimation(packet);
+   return {packet,blob:new Blob([bytes],{type:'image/gif'})};
+  }finally{
+   capturingAnimation=false;if(!disposed){frozen=old.frozen;dx=old.dx;dy=old.dy;elapsed=old.elapsed;draw(old.frozen?0:elapsed,old.frozen);sync();}
+  }
+ },get frames(){return frames;}};
 }
 
 export const isCurrentGlassCapture=(revision,instance,generation,active)=>revision===generation&&instance===active;

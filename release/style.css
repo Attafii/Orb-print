@@ -53,3 +53,5 @@ body[data-motion-paused=true] .interactive-orb .orb-surface{animation-play-state
 .glass-publish-dialog #glass-publish-status[data-error]{color:#ff9d93}
 .glass-publish-dialog #glass-publish-status:not(:empty){margin-block:1rem}
 .glass-publish-dialog #glass-verification-widget{max-inline-size:100%;overflow-x:auto}
+
+.animated-export{border-top:1px solid var(--line,#333);margin-top:1.25rem;padding-top:1rem}.animated-export .result-actions{flex-wrap:wrap}.animated-export textarea{width:100%}
