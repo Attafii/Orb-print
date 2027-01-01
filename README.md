@@ -4,9 +4,17 @@
 
 No sign-in. No private repository access. Nothing is posted to GitHub for you.
 
-[See the demo](#demo) · [Add an orb to GitHub](#add-it-to-your-github-profile) · [Gallery](#gallery) · [Developer setup](#developer-setup)
+[See it on GitHub](#github-profile-preview) · [See the demo](#demo) · [Add an orb to GitHub](#add-it-to-your-github-profile) · [Gallery](#gallery) · [Developer setup](#developer-setup)
 
 ![Orbprint landing page with a luminous blue orb and a GitHub profile input](docs/media/orbprint-landing.webp)
+
+## GitHub profile preview
+
+Here is how Orbprint could fit into [Ahmed's existing GitHub profile](https://github.com/Attafii) above its original hero artwork and other links.
+
+![Local mockup of the Attafii GitHub profile README with an Orbprint developer orb above the existing purple hero banner](docs/media/orbprint-github-profile-preview.png)
+
+**Local visual mockup only.** This shows a proposed placement using the public profile and existing static hero fallback. The live GitHub profile README has not been edited.
 
 ## Demo
 
