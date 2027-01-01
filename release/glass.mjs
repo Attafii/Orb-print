@@ -67,13 +67,13 @@ function init(family){
  gl.clearColor(...rgb(bg),1);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
  return {canvas,gl,prog,buffer,u,family};
 }
-export function mountGlass(host,profile,answers,{paused=()=>false,onFallback=()=>{},preset=null,onActivity=()=>{}}={}){
+export function mountGlass(host,profile,answers,{paused=()=>false,onFallback=()=>{},preset=null,onActivity=()=>{},transparent=false}={}){
  let gpu;for(const family of ['webgl2','webgl']){try{gpu=init(family);break;}catch{}}
  if(!gpu)throw Error('GPU shader unavailable');
  const {canvas:source,gl,prog,buffer,u,family}=gpu;
  const spec=glassSpec(profile,answers,preset), output=document.createElement('canvas');
  output.className='glass-output';output.width=960;output.height=1000;output.setAttribute('role','img');output.setAttribute('aria-label','Dimensional glass orb for '+profile.login+', exact public identity '+identityCode(profile));output.dataset.backend=family;
- const ctx=output.getContext('2d',{alpha:false});
+ const ctx=output.getContext('2d',{alpha:transparent});
  if(!ctx){gl.deleteBuffer(buffer);gl.deleteProgram(prog);gl.getExtension('WEBGL_lose_context')?.loseContext();throw Error('Compositor unavailable');}
  host.replaceChildren(output);
  let disposed=false,visible=true,frozen=false,capturingAnimation=false,suspended=false,raf=0,last=0,elapsed=0,dx=0,dy=0,frames=0,drag=null,size=0,qualityScale=1,avgCost=0,frameGap=50,hostWidth=host.clientWidth;const resizeObserver=new ResizeObserver(()=>{hostWidth=host.clientWidth;});resizeObserver.observe(host);
@@ -87,13 +87,13 @@ export function mountGlass(host,profile,answers,{paused=()=>false,onFallback=()=
   gl.uniform3fv(u.uBg,rgb(bg));gl.uniform3fv(u.uAnchor,spec.anchor||colors[3]);gl.uniform3fv(u.uC0,colors[0]);gl.uniform3fv(u.uC1,colors[1]);gl.uniform3fv(u.uC2,colors[2]);
   set('uTime',t);set('uPhase',spec.phase);set('uAudio',0);set('uSpin',spec.spin+t*spec.frequency+dx);set('uPitch',spec.pitch+dy);set('uRoll',spec.roll);set('uMotion',0);set('uArch',spec.arch);set('uLens',quality?(spec.isFancyPreset?.4:.035):0);set('uStarDensity',spec.density);set('uFidelity',quality?1:.62);
   gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  ctx.fillStyle=bg;ctx.fillRect(0,0,960,1000);
+  if(transparent)ctx.clearRect(0,0,960,1000);else{ctx.fillStyle=bg;ctx.fillRect(0,0,960,1000);}
   ctx.save();ctx.beginPath();ctx.arc(480,440,338,0,Math.PI*2);ctx.clip();ctx.drawImage(source,142,102,676,676);ctx.restore();
   const bits=identityBits(profile);for(let i=0;i<64;i++){const a=-Math.PI/2+i*Math.PI*2/64,r=bits[i]==='1'?360:353;ctx.beginPath();ctx.arc(480+Math.cos(a)*r,440+Math.sin(a)*r,bits[i]==='1'?2.7:1.7,0,Math.PI*2);ctx.fillStyle=bits[i]==='1'?spec.palette[1]:spec.palette[2]+'77';ctx.fill();}
   ctx.fillStyle=spec.palette[1];ctx.beginPath();ctx.arc(480,66,4,0,Math.PI*2);ctx.fill();
-  ctx.textAlign='center';ctx.fillStyle='#f1f0f7';ctx.font='600 '+(profile.login.length>28?34:44)+'px system-ui';ctx.fillText('@'+profile.login,480,865,850);ctx.fillStyle='#a3a5b9';ctx.font='22px monospace';ctx.fillText(identityCode(profile)+'  /  '+(spec.name||'GLASS').toUpperCase(),480,917);
+  if(!transparent){ctx.textAlign='center';ctx.fillStyle='#f1f0f7';ctx.font='600 '+(profile.login.length>28?34:44)+'px system-ui';ctx.fillText('@'+profile.login,480,865,850);ctx.fillStyle='#a3a5b9';ctx.font='22px monospace';ctx.fillText(identityCode(profile)+'  /  '+(spec.name||'GLASS').toUpperCase(),480,917);}
   // Fixed noninteractive attribution pill, rendered into every PNG and animation frame.
-  ctx.save();ctx.beginPath();ctx.roundRect(298,940,364,48,24);ctx.fillStyle='#111a26';ctx.fill();ctx.strokeStyle='#587e78';ctx.lineWidth=1.6;ctx.stroke();ctx.beginPath();ctx.arc(330,964,12,0,Math.PI*2);ctx.strokeStyle='#aef0db';ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(330,964,5.2,0,Math.PI*2);ctx.fillStyle='#aef0db';ctx.fill();ctx.textAlign='left';ctx.font='650 26px system-ui';ctx.fillStyle='#ecfaf5';ctx.fillText('Made with Orbprint',354,973);ctx.restore();
+  ctx.save();if(transparent)ctx.translate(0,-92);ctx.beginPath();ctx.roundRect(298,940,364,48,24);ctx.fillStyle='#111a26';ctx.fill();ctx.strokeStyle='#587e78';ctx.lineWidth=1.6;ctx.stroke();ctx.beginPath();ctx.arc(330,964,12,0,Math.PI*2);ctx.strokeStyle='#aef0db';ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(330,964,5.2,0,Math.PI*2);ctx.fillStyle='#aef0db';ctx.fill();ctx.textAlign='left';ctx.font='650 26px system-ui';ctx.fillStyle='#ecfaf5';ctx.fillText('Made with Orbprint',354,973);ctx.restore();
   output.dataset.frames=String(++frames);if(!quality){const cost=performance.now()-start;avgCost=avgCost?avgCost*.8+cost*.2:cost;if(frames%8===0){if(avgCost>34)qualityScale=Math.max(.54,qualityScale*.82);else if(avgCost<14)qualityScale=Math.min(1,qualityScale*1.06);frameGap=Math.max(42,Math.min(105,avgCost*1.25));}output.dataset.renderMs=avgCost.toFixed(1);output.dataset.renderSize=String(size);}return true;
  }
  function shouldRun(){return !disposed&&!suspended&&!frozen&&visible&&!document.hidden&&!paused();}
@@ -115,9 +115,9 @@ export function mountGlass(host,profile,answers,{paused=()=>false,onFallback=()=
   try{
    const {ANIMATION_V2_UNIQUE,ANIMATION_V2_WIDTH,ANIMATION_V2_HEIGHT,animationTimeV2,createAnimationEncoderV2}=await import('./animation.mjs');
    const sample=document.createElement('canvas');sample.width=ANIMATION_V2_WIDTH;sample.height=ANIMATION_V2_HEIGHT;
-   const sampleCtx=sample.getContext('2d',{alpha:false,willReadFrequently:true});if(!sampleCtx)throw Error('Animation compositor unavailable');
+   const sampleCtx=sample.getContext('2d',{alpha:transparent,willReadFrequently:true});if(!sampleCtx)throw Error('Animation compositor unavailable');
    sampleCtx.setTransform(ANIMATION_V2_WIDTH/960,0,0,ANIMATION_V2_HEIGHT/1000,0,0);
-   const encoder=await createAnimationEncoderV2(signal);
+   const encoder=await createAnimationEncoderV2(signal,transparent?3:2);
    try{
     for(let i=0;i<ANIMATION_V2_UNIQUE;i++){
      signal?.throwIfAborted();if(disposed||!draw(animationTimeV2(i),true,350,sampleCtx))throw Error('GPU unavailable');
@@ -128,7 +128,7 @@ export function mountGlass(host,profile,answers,{paused=()=>false,onFallback=()=
     signal?.throwIfAborted();if(disposed)throw Error('GPU unavailable');
     const {packet,bytes}=await encoder.finish();
     signal?.throwIfAborted();if(disposed)throw Error('GPU unavailable');
-    return {version:2,packet,blob:new Blob([bytes],{type:'image/gif'})};
+    return {version:transparent?3:2,packet,blob:new Blob([bytes],{type:'image/gif'})};
    }finally{encoder.close();}
   }finally{
    capturingAnimation=false;if(!disposed){frozen=old.frozen;dx=old.dx;dy=old.dy;elapsed=old.elapsed;draw(old.frozen?0:elapsed,old.frozen);sync();}
