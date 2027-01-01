@@ -55,15 +55,15 @@ try{
 
  const page=await context.newPage();page.setDefaultTimeout(90000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url,{waitUntil:'domcontentloaded'});
- // The bottom decorative orb is deliberately static; creation, hero and gallery motion stay interactive.
+ // The how, creation, hero and gallery orbs remain interactive; only footer controls were relocated.
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.locator('#how-orb').scrollIntoViewIfNeeded();
  await page.locator('#how-orb svg').waitFor();
- assert.equal(await page.locator('#how-orb').getAttribute('aria-hidden'),'true');
- assert.equal(await page.locator('#how-orb').getAttribute('tabindex'),null);
- assert.equal(await page.locator('#how-orb .orb-surface, #how-orb animateTransform').count(),0);
- assert.equal(await page.locator('#how-orb').evaluate(el=>el.getAnimations({subtree:true}).length),0);
- await page.locator('#how').screenshot({path:join(qa,'footer-static-how-desktop.png')});
+ assert.equal(await page.locator('#how-orb').getAttribute('role'),'group');
+ assert.equal(await page.locator('#how-orb').getAttribute('tabindex'),'0');
+ assert.equal(await page.locator('#how-orb .orb-surface').count(),1);
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector('#how-orb .orb-surface')).animationPlayState==='running');
+ await page.locator('#how-orb').focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('#how-orb').style.getPropertyValue('--turn')!=='');await page.keyboard.press('Escape');
  const maker=page.locator('footer .footer-credit');assert.equal(await maker.textContent(),'Made by Attafi');assert.equal(await maker.getAttribute('href'),'https://attafii.dev/');
  await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.locator('footer').evaluate(el=>el.getAnimations({subtree:true}).length),0);
  assert.equal(await page.locator('footer button, footer #motion-toggle').count(),0);assert.doesNotMatch(await page.locator('footer').textContent(),/pause motion|pause animation|resume motion/i);
@@ -76,11 +76,11 @@ try{
  assert.match(await page.locator('#sample-18').locator('xpath=..').textContent(),/Pulse/);
  await page.locator('#sample-18').focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('#sample-18').style.getPropertyValue('--turn')!=='');await page.keyboard.press('Escape');
  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('#motion-toggle').disabled&&document.body.dataset.motionPaused==='true');assert.equal(await page.locator('#motion-toggle').isDisabled(),true);
- assert.equal(await page.locator('#how-orb').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+ assert.equal(await page.locator('#how-orb .orb-surface').evaluate(el=>getComputedStyle(el).animationName),'none');
  assert.equal(await page.locator('#hero-orb .orb-surface').evaluate(el=>getComputedStyle(el).animationName),'none');
  for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);assert.ok(await maker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));if(width===390)await page.screenshot({path:join(qa,'footer-credit-mobile.png')});await motion.scrollIntoViewIfNeeded();assert.ok(await motion.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.left>=p.left&&r.right<=p.right&&r.height>=44}));if(width===390)await page.screenshot({path:join(qa,'hero-motion-mobile.png')});}
  await page.setViewportSize({width:1440,height:900});
- console.log('PASS static footer-adjacent orb, portfolio link, keyboard focus, global motion, real Pulse gallery and mobile.');
+ console.log('PASS footer control removed, interactive how-orb restored, maker link, hero keyboard motion toggle, real Pulse gallery and mobile.');
 
  await page.locator('#example').click();await page.locator('#mode-manual').click();await page.locator('button[data-collection=glass]').click();
  console.log('Choose Fancy preset');await page.locator('label.fancy-style').nth(7).click({timeout:12000});
