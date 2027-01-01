@@ -1,0 +1,31 @@
+# Orbprint launch candidate
+
+Local V7 preview remains separate. This candidate is a small, free beta, not a public launch or a claim of production readiness.
+
+## Build and run
+
+- Node 22+; `npm ci`, `npm test`.
+- Default `npm run build` creates a fresh `dist-vector` with no Fancy Orb shader/presets/derivative thumbnail assets.
+- To include the user-authorized source explicitly set `ENABLE_AUTHORIZED_SHADER=true` before `npm run build`. This creates a separate `dist-fancy`. Runtime flag must match build.
+- Build refuses nonempty output. Review manifest hashes. Never deploy source worktree or test assets.
+- Start from built directory using `node --env-file=.env server.mjs`; .env provision privately on host, not inside repository. Use exact public HTTPS origin and trusted proxy IP(s); host must preserve Host. Use secure HTTPS reverse proxy/CDN, configure request limits and no raw-IP/body logging.
+
+## Durable storage
+
+Dedicated Neon Orbprint (Frankfurt). Free beta stores canonical PNGs in PostgreSQL bytea, capped 200 distinct images and 100 MiB, with separate atomic upload attempts/accepted quotas (3 accepted per client hour / 20 global day, attempts 6/40). This avoids cross-system race/orphan complexity. Private object bucket remains reserved for later migration; no bucket or other data is used now. No fallback to memory in production. Apply `db/schema.sql` on isolated test branch, verify the expected project/branch, then grant a dedicated runtime role ONLY usage schema, SELECT(digest,png,size_bytes) on artwork, and execute the three quota functions. Use migration-owner role for schema only. Never use a shared application's credentials. No raw IP stored; salted per-hour HMAC buckets are pseudonymous. Expired buckets are pruned during subsequent attempts, and should be pruned by a periodic job if inactive. Canonical image content is public by digest URL, not a private vault or verified account identity. Users should not submit secrets or private profile data. Contact/operator abuse and deletion request channel must be published before public beta. Deletion by digest after request review; CDN immutable caching means previously cached copies may persist for up to cache lifetime. Protected preview image URLs are durable within the beta but not publicly accessible; no claimed automatic image deletion. Use separate retention review and storage export/backup strategy before expansion.
+
+## Operational gates
+
+- Before any public deployment: test actual Neon migration/current target, review SQL roles and quotas, connect durable storage from target hosting, verify image endpoints on public HTTPS, GitHub Camo rendering/animated compatibility, abuse/privacy contact, trusted proxy/header behavior and load. Rights scope confirmed by Ahmed; preserve attribution.
+- Canonicalizes restricted 960x1000 RGB/RGBA PNG subset; strict CRC and bounded zlib output, full pixel decoding, strips ancillary metadata, rejects animation and unsupported transparency metadata; outputs canonical RGBA. No arbitrary URLs, no uploads from foreign origins, no secret/token to browsers.
+- SVG embeds use immutable versioned tokens and ETag. Public profile identity and sampled languages in SVG tokens are encoded, not ownership proof. No authenticated/private GitHub access. No paid AI, accounts, or automatic GitHub write.
+- Free caps can be lowered via environment. The beta can return 429 when caps reached; no silent paid scaling. Storage failure 503; no memory fallback.
+
+
+## Protected Vercel preview (not public)
+
+Default `ORB_PROTECTED_PREVIEW=true` requires `ORB_PREVIEW_AUTH_HASH`, a SHA-256 hex digest of an independently generated high-entropy preview username:password pair. Deliver credentials only through the owner's approved secure channel, never Git or logs. All application and image routes require HTTP Basic authorization and send private/no-store; GitHub's Camo cannot fetch protected images. Full Fancy collection refuses to start with protection disabled. Public uploads remain unavailable; a verified invite/challenge flow and an abuse policy must be approved and implemented before public publishing. For a public vector-only mode, the operator must explicitly set `ORB_PROTECTED_PREVIEW=false`; shared read limits and canonical URLs remain enforced. No public launch approval implied.
+
+Deploy the reviewed **release artifact directory** (not the source workspace): it includes `api/index.mjs` Web handler and `vercel.json` with the standalone fetch rewrite, Frankfurt region, 15s duration and an inert static output. Source template stays under vercel-template/ to prevent accidentally exposing source-tree assets through Git auto-deploy. Set exact ORB_PUBLIC_ORIGIN to verified deployment origin; require ORB_VERCEL_TRUST=true only in actual Vercel environment, where the platform supplies x-vercel-forwarded-for per official header docs. Unverified client addresses fail closed. Do not read arbitrary caller forwarding headers. Enable Vercel Deployment Protection and firewall/budget controls independently when available (confirm free plan constraints). Actual route rewriting and platform headers still require staging smoke tests; no public launch until verified. Official references: https://vercel.com/docs/functions/runtimes/node-js and https://vercel.com/docs/headers/request-headers .
+
+Shared read budgets default 120 per address/hour and 2000 global/day; every dynamic image cache miss (including malformed canonical-token attempts after path guard) charges the durable budget. Protected assets are never CDN-public. Vector-only public immutable SVG accepts canonical versioned tokens only, uses stable ETags and cheap HEAD/304 without rendering; digest PNG conditional/HEAD reads only metadata, returns short negative cache outside protected mode if enabled later. No raw IP stored. In-memory state is not a security fallback. All operator-provided secrets must stay in encrypted hosting environment variables. The SQL migration must run on verified isolated test branch first; test credentials must not be used in production. No automatic deployment.
