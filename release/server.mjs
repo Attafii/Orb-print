@@ -81,7 +81,7 @@ export function createProductionHandler(config,{storage=null,read=readFile,chall
   if(req.headers.host!==config.host){code(res,400,'Invalid host',{'Connection':'close'});return;}if(!authorized(req,config)){code(res,401,'Protected preview',{'WWW-Authenticate':'Basic realm="Orbprint preview", charset="UTF-8"','Cache-Control':'private,no-store','Vary':'Authorization','Connection':'close'});return;}
   const path=req.url||'/';
   if(path.length>4200||path.includes('?')||path.includes('#')||path.includes('%')||path.includes('\\')){code(res,400,'Invalid path');return;}
-  if(config.visualOnly&&(path==='/glass'||path.startsWith('/glass/')||path.startsWith('/orb/'))){code(res,503,'Protected visual preview only; image links unavailable',{'Retry-After':'3600'});return;}if((path==='/glass'||path==='/glass-animation')&&req.method==='POST'){
+  if(config.visualOnly&&(path==='/glass'||path.startsWith('/glass/')||path.startsWith('/orb/')||path.startsWith('/orb-badge/')||path.startsWith('/orb-loop/')||path.startsWith('/orb-loop-badge/'))){code(res,503,'Protected visual preview only; image links unavailable',{'Retry-After':'3600'});return;}if((path==='/glass'||path==='/glass-animation')&&req.method==='POST'){
    const animation=path==='/glass-animation';
    if(animation&&!config.animated){code(res,404,'Not found');return;}
    if(animation&&!config.animationEnabled){code(res,503,'Animation publishing is paused.',{'Retry-After':'3600','Connection':'close'});return;}
@@ -118,20 +118,20 @@ export function createProductionHandler(config,{storage=null,read=readFile,chall
    const info=JSON.stringify({enabled:config.publicGlassUploads,siteKey:config.publicGlassUploads?config.challenge.siteKey:null,...(config.animated?{animationEnabled:config.animationEnabled}:{})});
    res.writeHead(200,{...baseHeaders,'Content-Type':'application/json; charset=utf-8','Content-Length':Buffer.byteLength(info)});res.end(req.method==='HEAD'?undefined:info);return;
   }
-  if(path.startsWith('/orb-loop/')){if(!config.animated){code(res,404,'Not found');return;}try{
-   const m=/^\/orb-loop\/([-_A-Za-z0-9]{1,4096})\.svg$/.exec(path);if(!m)throw Error('Invalid token');const d=parseOrbToken(m[1]);if(d.version<4||!d.animated||makeOrbToken(d.profile,d.answers,d.transparent,true)!==m[1])throw Error('Invalid token');
+  if(path.startsWith('/orb-loop/')||path.startsWith('/orb-loop-badge/')){if(!config.animated){code(res,404,'Not found');return;}try{
+   const badge=path.startsWith('/orb-loop-badge/'),m=/^\/orb-loop(?:-badge)?\/([-_A-Za-z0-9]{1,4096})\.svg$/.exec(path);if(!m)throw Error('Invalid token');const d=parseOrbToken(m[1]);if(d.version<4||!d.animated||makeOrbToken(d.profile,d.answers,d.transparent,true)!==m[1])throw Error('Invalid token');
    if(!await permitRead(req,res))return;
-   const etag='"'+createHash('sha256').update('orbprint-loop-renderer-v1:'+m[1]).digest('hex')+'"',type='image/svg+xml; charset=utf-8',h=responseImageHeaders(config,type,etag);
+   const etag='"'+createHash('sha256').update((badge?'orbprint-loop-badge-renderer-v1:':'orbprint-loop-renderer-v1:')+m[1]).digest('hex')+'"',type='image/svg+xml; charset=utf-8',h=responseImageHeaders(config,type,etag);
    h['Content-Security-Policy']=h['Content-Security-Policy'].replace("style-src 'none'","style-src 'sha256-X+dyQKuWet4CG2bs9LRokVxskGYKO+WrlT+0Y9OoG7g='");
    if(matched(req,etag)){res.writeHead(304,h);res.end();return;}if(req.method==='HEAD'){res.writeHead(200,h);res.end();return;}
-   sendImage(req,res,renderOrb(d.profile,undefined,!d.transparent,d.answers,{animated:true,loop:true}),type,config,etag,h);
+   sendImage(req,res,renderOrb(d.profile,undefined,!d.transparent,d.answers,{animated:true,loop:true,badge}),type,config,etag,h);
   }catch{code(res,400,'Invalid orb image link');}return;}
-  if(path.startsWith('/orb/')){try{
-   const m=path.match(/^\/orb\/([-_A-Za-z0-9]{1,4096})\.svg$/);if(!m)throw Error('Invalid token');const data=parseOrbToken(m[1]);let older=null;const canonical=data.version<4?(older=parseLegacy(m[1]),legacyToken(older.profile,older.answers,older.transparent,older.animated)):makeOrbToken(data.profile,data.answers,data.transparent,data.animated);if(canonical!==m[1])throw Error('Noncanonical token');
+  if(path.startsWith('/orb/')||path.startsWith('/orb-badge/')){try{
+   const badge=path.startsWith('/orb-badge/'),m=path.match(/^\/orb(?:-badge)?\/([-_A-Za-z0-9]{1,4096})\.svg$/);if(!m)throw Error('Invalid token');const data=parseOrbToken(m[1]);if(badge&&data.version<4)throw Error('Invalid badge token');let older=null;const canonical=data.version<4?(older=parseLegacy(m[1]),legacyToken(older.profile,older.answers,older.transparent,older.animated)):makeOrbToken(data.profile,data.answers,data.transparent,data.animated);if(canonical!==m[1])throw Error('Noncanonical token');
    if(!await permitRead(req,res))return;
-   const etag='"'+createHash('sha256').update('orbprint-fixed-renderer-v'+data.version+':'+canonical).digest('hex')+'"',h=responseImageHeaders(config,'image/svg+xml; charset=utf-8',etag);
+   const etag='"'+createHash('sha256').update((badge?'orbprint-badge-renderer-v1:':'orbprint-fixed-renderer-v'+data.version+':')+canonical).digest('hex')+'"',h=responseImageHeaders(config,'image/svg+xml; charset=utf-8',etag);
    if(matched(req,etag)){res.writeHead(304,h);res.end();return;}if(req.method==='HEAD'){res.writeHead(200,h);res.end();return;}
-   const svg=older?renderLegacy(older.profile,undefined,!older.transparent,older.answers,{animated:older.animated}):renderOrb(data.profile,undefined,!data.transparent,data.answers,{animated:data.animated});sendImage(req,res,svg,'image/svg+xml; charset=utf-8',config,etag);
+   const svg=older?renderLegacy(older.profile,undefined,!older.transparent,older.answers,{animated:older.animated}):renderOrb(data.profile,undefined,!data.transparent,data.answers,{animated:data.animated,badge});sendImage(req,res,svg,'image/svg+xml; charset=utf-8',config,etag);
   }catch{code(res,400,req.method==='HEAD'?'':'Invalid orb image link');}return;}
   if(path.startsWith('/glass/')){if(!config.glass){code(res,404,'Not found');return;}const m=path.match(/^\/glass\/([a-f0-9]{64})\.(png|gif)$/);if(!m||m[2]==='gif'&&!config.animated){code(res,404,'Not found');return;}
    if(!await permitRead(req,res))return;

@@ -83,6 +83,7 @@ function shiftHue(hex,delta){
  return '#'+v.map(n=>Math.max(0,Math.min(255,Math.round((n+m)*255))).toString(16).padStart(2,'0')).join('');
 }
 export function renderOrb(profile, paletteIndex, card=false, answers=null, options={}) {
+  const badge=options?.badge===true, height=card?500:badge?496:460;
   const choices=answers?normalizedAnswers(answers):null;
   const {seed,palette,id:baseId}=orbParameters(profile,choices?answerPalette(choices):paletteIndex);
   const id=choices?artSignature(profile,choices):baseId;
@@ -123,7 +124,7 @@ export function renderOrb(profile, paletteIndex, card=false, answers=null, optio
     strokes+='<path d="'+path+'" fill="none" stroke="'+(i%7===0?light:i%2===0?glow:mid)+'" opacity="'+f(Math.min(.9,(.12+rnd()*.5)*presence))+'" stroke-width="'+f(i%7===0?1.32:.46+rnd()*.52)+'"/>';
   }
   for(let i=0;i<Math.round(variation.starCount*presence);i++){const a=rnd()*Math.PI*2,dist=Math.sqrt(rnd())*r; sparks+='<circle cx="'+f(cx+Math.cos(a)*dist)+'" cy="'+f(cy+Math.sin(a)*dist)+'" r="'+f(.2+rnd()*.83)+'" opacity="'+f(.1+rnd()*.55)+'" fill="'+light+'"/>';}
-  const labelSize=Math.min(20, Math.floor(400/(profile.login.length+1))); const tail=card?'<text fill="#e9edff" x="240" y="449" text-anchor="middle" font-family="system-ui,sans-serif" font-size="'+labelSize+'" font-weight="600">@'+xml(profile.login)+'</text><text fill="#9aa5ba" x="240" y="474" text-anchor="middle" font-family="monospace" font-size="10" letter-spacing="2">DEVELOPER ORBIT / '+id+'</text>':'';
+  const labelSize=Math.min(20, Math.floor(400/(profile.login.length+1))); const tail=card?'<text fill="#e9edff" x="240" y="'+(badge?439:449)+'" text-anchor="middle" font-family="system-ui,sans-serif" font-size="'+labelSize+'" font-weight="600">@'+xml(profile.login)+'</text><text fill="#9aa5ba" x="240" y="'+(badge?457:474)+'" text-anchor="middle" font-family="monospace" font-size="10" letter-spacing="2">DEVELOPER ORBIT / '+id+'</text>':'';
   let extras='';
   if(family==='systems')extras='<g fill="none" stroke="'+glow+'" stroke-opacity=".32"><path d="M240 61L389 146L389 315L240 400L91 315L91 146Z"/><path d="M240 61V400M389 146L91 315M91 146L389 315"/></g>';
   if(family==='tools')extras='<g fill="none" stroke="'+light+'" stroke-opacity=".54" stroke-width="1.5"><circle cx="240" cy="230" r="165" stroke-dasharray="40 11 13 9"/><circle cx="240" cy="230" r="180" stroke-dasharray="2 12"/><path d="M240 36v22M240 402v22M46 230h22M412 230h22"/></g>';
@@ -214,18 +215,20 @@ export function renderOrb(profile, paletteIndex, card=false, answers=null, optio
   const animatedTexture=options?.interactive||options?.animated?'<g'+motion+'>'+clouds+strokes+sparks+(options.animated?'<animateTransform attributeName="transform" type="rotate" values="0 240 230;24 240 230;0 240 230" keyTimes="0;0.5;1" dur="4s" repeatCount="'+(options.loop?'indefinite':'1')+'" fill="remove"/>':'')+'</g>':clouds+strokes+sparks;
   const texture=animatedTexture+(options?.loop?'<g class="orb-loop-static" display="none">'+clouds+strokes+sparks+'</g>':'');
   const bg=card?'<rect width="480" height="500" rx="28" fill="#0a0d1a"/><path d="M36 40h408M36 420h408" stroke="#252d43"/>':'';
-  return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Generated developer orb for '+xml(profile.login)+'" viewBox="0 0 '+size+' '+(card?500:460)+'" width="480" height="'+(card?500:460)+'">'+(options?.loop?'<style>'+LOOP_STYLE+'</style>':'')+'<defs>'+
+  return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Generated developer orb for '+xml(profile.login)+'" viewBox="0 0 '+size+' '+height+'" width="480" height="'+height+'">'+(options?.loop?'<style>'+LOOP_STYLE+'</style>':'')+'<defs>'+
     '<radialGradient id="halo"><stop offset="60%" stop-color="'+glow+'" stop-opacity=".12"/><stop offset="78%" stop-color="'+mid+'" stop-opacity=".16"/><stop offset="100%" stop-color="'+mid+'" stop-opacity="0"/></radialGradient>'+
     '<radialGradient id="body" cx="33%" cy="23%" r="75%"><stop stop-color="'+light+'"/><stop offset="20%" stop-color="'+glow+'"/><stop offset="48%" stop-color="'+mid+'"/><stop offset="86%" stop-color="'+dark+'"/><stop offset="100%" stop-color="#090b23"/></radialGradient>'+
     '<radialGradient id="focus" cx="35%" cy="25%" r="73%"><stop stop-color="white" stop-opacity=".66"/><stop offset="48%" stop-color="'+glow+'" stop-opacity=".12"/><stop offset="87%" stop-color="#080a24" stop-opacity=".22"/><stop offset="100%" stop-color="'+glow+'" stop-opacity=".4"/></radialGradient>'+
     '<radialGradient id="mist"><stop stop-color="'+glow+'" stop-opacity=".64"/><stop offset="48%" stop-color="'+mid+'" stop-opacity=".35"/><stop offset="100%" stop-color="'+mid+'" stop-opacity="0"/></radialGradient>'+
     '<radialGradient id="rim" cx="50%" cy="50%" r="50%"><stop offset="78%" stop-color="'+glow+'" stop-opacity="0"/><stop offset="93%" stop-color="'+dark+'" stop-opacity=".35"/><stop offset="98%" stop-color="'+light+'" stop-opacity=".62"/><stop offset="100%" stop-color="'+mid+'" stop-opacity=".42"/></radialGradient>'+
     '<radialGradient id="lens" cx="31%" cy="21%" r="52%"><stop stop-color="#fff" stop-opacity=".53"/><stop offset="23%" stop-color="'+light+'" stop-opacity=".25"/><stop offset="68%" stop-color="'+glow+'" stop-opacity=".03"/><stop offset="100%" stop-color="'+glow+'" stop-opacity="0"/></radialGradient>'+
-    '<clipPath id="edge"><circle cx="240" cy="230" r="139"/></clipPath></defs>'+bg+
+    '<clipPath id="edge"><circle cx="240" cy="230" r="139"/></clipPath>'+(badge&&!card?'<clipPath id="badge-art-clip"><rect width="480" height="460"/></clipPath>':'')+'</defs>'+(badge&&!card?'<g clip-path="url(#badge-art-clip)">':'')+bg+
     '<circle cx="240" cy="230" r="'+f(206+Math.max(0,presence-1)*22)+'" fill="url(#halo)"/>'+extras+'<circle cx="240" cy="230" r="139" fill="url(#body)"/>'+
     '<g clip-path="url(#edge)">'+texture+'<circle cx="240" cy="230" r="139" fill="url(#focus)"/>'+overlay+'<circle cx="240" cy="230" r="139" fill="url(#rim)"/><circle cx="240" cy="230" r="139" fill="url(#lens)"/></g>'+
-    '<circle cx="240" cy="230" r="139" fill="none" stroke="'+light+'" stroke-opacity=".55"/><circle cx="240" cy="230" r="142" fill="none" stroke="'+glow+'" stroke-opacity=".2"/>'+identityBand(profile,light,glow)+tail+'</svg>';
+    '<circle cx="240" cy="230" r="139" fill="none" stroke="'+light+'" stroke-opacity=".55"/><circle cx="240" cy="230" r="142" fill="none" stroke="'+glow+'" stroke-opacity=".2"/>'+identityBand(profile,light,glow)+tail+(badge&&!card?'</g>':'')+(badge?orbprintBadge(card?469:466):'')+'</svg>';
 }
+// Artwork-integrated, noninteractive brand mark. Kept outside the moving texture.
+function orbprintBadge(y){return '<g data-orbprint-badge="1" transform="translate(0 '+y+')"><rect x="149" y="0" width="182" height="24" rx="12" fill="#111a26" stroke="#587e78" stroke-width=".8"/><circle cx="165" cy="12" r="6" fill="none" stroke="#aef0db" stroke-width="1.25"/><circle cx="165" cy="12" r="2.6" fill="#aef0db"/><text x="177" y="16.5" fill="#ecfaf5" font-family="system-ui,sans-serif" font-size="12.5" font-weight="650">Made with Orbprint</text></g>';}
 export async function fetchProfile(login,{signal,fetcher=fetch}={}) {
   if(!validLogin(login)) throw new Error('Enter a valid GitHub username (up to 39 characters).');
   const url='https://api.github.com/users/'+encodeURIComponent(login);
@@ -241,12 +244,10 @@ export async function fetchProfile(login,{signal,fetcher=fetch}={}) {
   const repos=await get(url+'/repos?type=owner&sort=pushed&direction=desc&per_page=30');
   return normalizeProfile(u,repos);
 }
-const README_CREDIT="\n\n<sub><a href=\"https://orbprint.vercel.app/\">Made with Orbprint</a></sub>";
-function withReadmeCredit(markdown){return markdown+README_CREDIT;}
-export function readmeImageEmbed(image,recipe=null){const markup='![My Orbprint]('+image+')';return withReadmeCredit(recipe?'['+markup+']('+recipe+')':markup);}
+export function readmeImageEmbed(image,recipe=null){const markup='![My Orbprint]('+image+')';return recipe?'['+markup+']('+recipe+')':markup;}
 export function makeEmbed(login, transparent=false) {
   if(!validLogin(login)) throw new Error('Invalid login.');
-  return withReadmeCredit('![Developer orbit for @'+login+'](./'+login+(transparent?'-orb-transparent.png':'-orb.png')+')');
+  return '![Developer orbit for @'+login+'](./'+login+(transparent?'-orb-transparent.png':'-orb.png')+')';
 }
 
 export function parseGitHubProfile(input) {
@@ -296,16 +297,16 @@ export function parseOrbToken(token) {
  if((v[0]===5)!==NEW_FAMILIES.includes(a.build))throw Error('Style/version mismatch');
  return {profile:{id:[4,5].includes(v[0])?canonical:v[1],login:v[2],demo:v[3],repos:v[4].map(language=>({language}))},answers:normalizedAnswers(a),transparent:v[6],animated:[4,5].includes(v[0])?v[7]:v[0]===3,version:v[0]};
 }
-export function directEmbed(origin,profile,answers,transparent=false,animated=false) {
+export function directEmbed(origin,profile,answers,transparent=false,animated=false,badge=false) {
  const url=new URL(origin);
  if(url.pathname!=='/'||url.search||url.hash||url.username||url.password||!['https:','http:'].includes(url.protocol))throw Error('Invalid image origin');
- const image=url.origin+'/orb/'+makeOrbToken(profile,answers,transparent,animated)+'.svg';
+ const image=url.origin+(badge?'/orb-badge/':'/orb/')+makeOrbToken(profile,answers,transparent,animated)+'.svg';
  return {image,markdown:readmeImageEmbed(image)};
 }
 
 export function namespaceSvg(svg,name) {
  if(!/^[a-z][a-z0-9-]{0,28}$/.test(name))throw Error('Invalid SVG mount namespace');
- return svg.replace(/id="(halo|body|focus|edge|mist|rim|lens)"/g,(_,id)=>'id="'+name+'-'+id+'"').replace(/url\(#(halo|body|focus|edge|mist|rim|lens)\)/g,(_,id)=>'url(#'+name+'-'+id+')');
+ return svg.replace(/id="(halo|body|focus|edge|mist|rim|lens|badge-art-clip)"/g,(_,id)=>'id="'+name+'-'+id+'"').replace(/url\(#(halo|body|focus|edge|mist|rim|lens|badge-art-clip)\)/g,(_,id)=>'url(#'+name+'-'+id+')');
 }
 
 // Deterministic suggestion, not a judgment about the developer.
@@ -335,15 +336,15 @@ export function parseOrbRecipe(hash){
  if(data.version<4||makeOrbToken(data.profile,data.answers,data.transparent,data.animated)!==token||kind==='loop'&&!data.animated||kind==='glass'&&(data.transparent||data.animated))throw Error('Invalid canonical recipe');
  return {...data,animated:kind==='loop'?'loop':data.animated,preset,kind};
 }
-export function clickableEmbed(origin,profile,answers,transparent=false,animated=false){
- const e=directEmbed(origin,profile,answers,transparent,Boolean(animated));
+export function clickableEmbed(origin,profile,answers,transparent=false,animated=false,badge=true){
+ const e=directEmbed(origin,profile,answers,transparent,Boolean(animated),badge);
  const recipe=orbRecipe(origin,profile,answers,{transparent,animated});
  if(animated==='loop'){
-  e.image=e.image.replace('/orb/','/orb-loop/');
-  const still=directEmbed(origin,profile,answers,transparent,false).image;
+  e.image=badge?e.image.replace('/orb-badge/','/orb-loop-badge/'):e.image.replace('/orb/','/orb-loop/');
+  const still=directEmbed(origin,profile,answers,transparent,false,badge).image;
   // HTML picture provides the static default even when browsers ignore CSS
   // motion preferences inside embedded SVG images. The direct image stays unchanged.
-  return {...e,markdown:withReadmeCredit('<a href="'+recipe+'">\n  <picture>\n    <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n    <img src="'+still+'" alt="My Orbprint">\n  </picture>\n</a>')};
+  return {...e,markdown:'<a href="'+recipe+'">\n  <picture>\n    <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n    <img src="'+still+'" alt="My Orbprint">\n  </picture>\n</a>'};
  }
  return {...e,markdown:readmeImageEmbed(e.image,recipe)};
 }
