@@ -128,14 +128,14 @@ function initCollectionGallery(){
  vector.querySelectorAll('article').forEach((card,i)=>{card.classList.add('selectable-card');const host=card.querySelector('.gallery-orb');host.setAttribute('role','button');host.setAttribute('aria-label','Choose '+card.querySelector('h3').textContent+'; arrow keys turn the preview');card.addEventListener('click',()=>chooseFromGallery('vector',i));host.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseFromGallery('vector',i);}});});
 }
 
-let glass=null,glassBlob=null,glassUrl='',glassGeneration=0,publicPublishAbort=null;
-function clearGlass(){publicPublishAbort?.abort();publicPublishAbort=null;glassGeneration++;glass?.dispose();glass=null;glassBlob=null;glassUrl='';queueMicrotask(()=>fancyGalleryController?.sync());}
+let glass=null,glassBlob=null,glassUrl='',glassGeneration=0,clearPublicPublish=null;
+function clearGlass(){glassGeneration++;const cleanup=clearPublicPublish;clearPublicPublish=null;const interrupted=cleanup?.();glass?.dispose();glass=null;glassBlob=null;glassUrl='';queueMicrotask(()=>fancyGalleryController?.sync());return interrupted;}
 function visualOnlyResult(){if(preferredCollection==='glass'){const b=$('bake-glass');if(b)b.textContent='Create PNG';const p=flow.querySelector('.glass-panel');if(p){p.querySelector('.desc').textContent='Protected visual preview. Create your PNG to download it; direct image links are not available yet.';p.querySelector('label[for=glass-markdown]').hidden=true;$('glass-markdown').hidden=true;p.querySelector('.small').textContent='No upload or GitHub write. Direct embeds require the verified database connection.';}}else{const panel=flow.querySelector('.embed-panel');if(panel){panel.hidden=true;$('markdown').value='';$('open-image').removeAttribute('href');}const options=flow.querySelector('.readme-detail');if(options){options.open=true;options.querySelector('summary').textContent='Download your image';}announce('Protected visual preview: download your orb. Direct image links are not available yet.');}}
 function bindGlassControls(){if(!GLASS_ENABLED){preferredCollection='vector';updateResultLabels(false);return;}
  const panel=document.createElement('section');panel.className='embed-panel glass-panel';panel.hidden=true;panel.innerHTML='<p class="step-kicker">YOUR README</p><p class="desc">Your orb is ready. Create its image link for your GitHub profile.</p><div class="result-actions"><button id="bake-glass" class="btn primary">Create README embed</button><button id="copy-glass" class="btn primary" hidden>Copy README embed</button></div><label for="glass-markdown">README Markdown</label><textarea id="glass-markdown" readonly rows="3" placeholder="Create your image link"></textarea><div class="result-actions secondary-export"><button id="resume-glass" class="btn ghost">Resume animation</button><button id="save-glass" class="btn ghost" disabled>Download PNG</button><a id="open-glass" class="text-btn" hidden target="_blank" rel="noopener">Open image</a></div><p class="small">'+(PUBLIC_GLASS?'Download your PNG without uploading it, or publish it to get a public README link. Nothing is posted to GitHub automatically.':'Preview image link only. Nothing is posted to GitHub.')+'</p>';flow.querySelector('.embed-panel').after(panel);
  const vectorSections=[...flow.querySelectorAll('.format,.embed-panel:not(.glass-panel),.readme-detail,.vector-options')].filter(el=>el.classList.contains('embed-panel')||!el.closest('.embed-panel'));
- function showVector(){preferredCollection='vector';updateResultLabels(false);clearGlass();setArt();orb.classList.remove('glass-active');panel.hidden=true;vectorSections.forEach(x=>x.hidden=false);}
- function showGlass(){preferredCollection='glass';updateResultLabels(true);clearGlass();try{fancyGalleryController?.release();glass=mountGlass(orb,profile,answers,{preset:preferredPreset,paused:()=>document.body.dataset.motionPaused==='true',onActivity:()=>queueMicrotask(()=>fancyGalleryController?.sync()),onFallback:()=>{showVector();announce('GPU unavailable. Your vector orb is ready instead.',true);}});orb.classList.add('glass-active');vectorSections.forEach(x=>x.hidden=true);panel.hidden=false;$('preview-tag').textContent=FANCY_PRESETS[preferredPreset][0].toUpperCase()+' / '+glass.backend.toUpperCase();$('glass-markdown').value='';$('copy-glass').hidden=true;$('save-glass').disabled=true;$('open-glass').hidden=true;$('bake-glass').hidden=false;$('bake-glass').disabled=false;}catch{showVector();announce('GPU unavailable. Your vector orb is ready instead.',true);}}
+ function showVector(){preferredCollection='vector';updateResultLabels(false);const interrupted=clearGlass();setArt();orb.classList.remove('glass-active');panel.hidden=true;vectorSections.forEach(x=>x.hidden=false);return interrupted;}
+ function showGlass(){preferredCollection='glass';updateResultLabels(true);clearGlass();try{fancyGalleryController?.release();glass=mountGlass(orb,profile,answers,{preset:preferredPreset,paused:()=>document.body.dataset.motionPaused==='true',onActivity:()=>queueMicrotask(()=>fancyGalleryController?.sync()),onFallback:()=>{const interrupted=showVector();if(interrupted?.wasOpen)$('change-style').focus();announce(interrupted?.wasPosting?'GPU unavailable. The upload may have completed, but no image link was confirmed. Your vector orb is ready instead.':'GPU unavailable. Your vector orb is ready instead.',true);}});orb.classList.add('glass-active');vectorSections.forEach(x=>x.hidden=true);panel.hidden=false;$('preview-tag').textContent=FANCY_PRESETS[preferredPreset][0].toUpperCase()+' / '+glass.backend.toUpperCase();$('glass-markdown').value='';$('copy-glass').hidden=true;$('save-glass').disabled=true;$('open-glass').hidden=true;$('bake-glass').hidden=false;$('bake-glass').disabled=false;}catch{showVector();announce('GPU unavailable. Your vector orb is ready instead.',true);}}
  if(preferredCollection==='glass')showGlass();else updateResultLabels(false);
  if(PUBLIC_GLASS)bindPublicGlassPublish(panel);
  else $('bake-glass').addEventListener('click',async()=>{const instance=glass,revision=++glassGeneration;if(!instance)return;const button=$('bake-glass');button.disabled=true;button.textContent='Creating image…';glassBlob=null;glassUrl='';$('glass-markdown').value='';$('open-glass').hidden=true;$('copy-glass').hidden=true;$('save-glass').disabled=true;try{fancyGalleryController?.release();const blob=await instance.freeze();if(!isCurrentGlassCapture(revision,instance,glassGeneration,glass))return;glassBlob=blob;$('save-glass').disabled=false;if(VISUAL_ONLY){button.hidden=true;announce('Your PNG is ready to download.');return;}const response=await fetch('/glass',{method:'POST',headers:{'Content-Type':'image/png'},body:blob});if(!response.ok)throw Error(await response.text());const data=await response.json();if(!isCurrentGlassCapture(revision,instance,glassGeneration,glass))return;if(!/^\/glass\/[a-f0-9]{64}\.png$/.test(data.path))throw Error('Bad local URL');glassUrl=location.origin+data.path;$('glass-markdown').value='![My Orbprint]('+glassUrl+')';$('open-glass').href=glassUrl;$('open-glass').hidden=false;button.hidden=true;$('copy-glass').hidden=false;announce('Your README image is ready.');}catch(err){if(revision===glassGeneration)announce('Could not create the link. Download the PNG if available. '+err.message,true);}finally{if(revision===glassGeneration){button.disabled=false;button.textContent=VISUAL_ONLY?'Create PNG':'Create README embed';}}});
@@ -150,12 +150,16 @@ function bindPublicGlassPublish(panel){
  dialog.innerHTML='<div class="mode-dialog"><p class="step-kicker">HOSTED README IMAGE</p><h2 id="glass-publish-title">Publish this orb?</h2><p>Anyone with the link can see this PNG, including on GitHub. Don’t publish personal or sensitive information. Cloudflare Turnstile checks this action; you do not need an account.</p><p><a href="#hosting-privacy" id="glass-privacy-link">Privacy and removal</a></p><div id="glass-verification-widget"></div><p id="glass-publish-status" role="status" aria-live="polite"></p><div class="result-actions"><button type="button" id="glass-confirm-publish" class="btn primary">Publish publicly</button><button type="button" id="glass-cancel-publish" class="btn ghost">Cancel</button></div></div>';
  panel.append(dialog);
  const submit=lookup('glass-confirm-publish'),cancel=lookup('glass-cancel-publish'),widget=lookup('glass-verification-widget'),status=lookup('glass-publish-status');
- let capturing=false,posting=false;
+ let capturing=false,posting=false,operation=null;
  function resetDialog(){status.textContent='';status.removeAttribute('data-error');submit.disabled=false;cancel.disabled=false;submit.textContent='Publish publicly';}
- function dismiss(){if(!posting)dialog.close();}
+ function cancelOperation(){const prior=operation;operation=null;prior?.abort();posting=false;resetDialog();}
+ // Context loss, profile edits and teardown must always release the modal, even
+ // while an upload is in flight. Only this dialog owns its controller.
+ clearPublicPublish=()=>{const interrupted={wasOpen:dialog.open,wasPosting:posting};cancelOperation();if(dialog.open)dialog.close();return interrupted;};
+ function dismiss(){if(!posting){cancelOperation();dialog.close();}}
  cancel.addEventListener('click',dismiss);
  dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
- dialog.addEventListener('close',()=>{if(!posting){publicPublishAbort?.abort();publicPublishAbort=null;resetDialog();}});
+ dialog.addEventListener('close',()=>{if(!dialog.open)cancelOperation();});
  lookup('glass-privacy-link').addEventListener('click',event=>{if(posting){event.preventDefault();return;}dismiss();const details=$('hosting-privacy');if(details)details.open=true;});
  async function capture(){
   if(!glass||capturing)return null;
@@ -175,8 +179,8 @@ function bindPublicGlassPublish(panel){
  submit.addEventListener('click',async()=>{
   if(submit.disabled||!glassBlob||!dialog.open)return;
   const instance=glass,revision=glassGeneration,blob=glassBlob;
-  publicPublishAbort?.abort();const controller=new AbortController();publicPublishAbort=controller;
-  const current=()=>publicPublishAbort===controller&&!controller.signal.aborted&&dialog.open&&isCurrentGlassCapture(revision,instance,glassGeneration,glass);
+  operation?.abort();const controller=new AbortController();operation=controller;
+  const current=()=>operation===controller&&!controller.signal.aborted&&dialog.open&&isCurrentGlassCapture(revision,instance,glassGeneration,glass);
   submit.disabled=true;submit.textContent='Verifying...';status.textContent='Checking your browser. Complete the challenge if it appears.';status.removeAttribute('data-error');
   try{
    const {verifyGlassPublisher}=await import('./turnstile-client.mjs');
@@ -198,11 +202,11 @@ function bindPublicGlassPublish(panel){
    if(!/^\/glass\/[a-f0-9]{64}\.png$/.test(data?.path))throw Error('Could not read the published image link.');
    glassUrl=location.origin+data.path;lookup('glass-markdown').value='![My Orbprint]('+glassUrl+')';
    lookup('open-glass').href=glassUrl;lookup('open-glass').hidden=false;bake.hidden=true;lookup('copy-glass').hidden=false;
-   posting=false;publicPublishAbort=null;dialog.close();lookup('copy-glass').focus();announce('Your public README image is ready.');
+   posting=false;operation=null;dialog.close();lookup('copy-glass').focus();announce('Your public README image is ready.');
   }catch(err){
    if(current()&&err.name!=='AbortError'){status.textContent=err.name==='TimeoutError'?'Could not confirm publishing. Try again or download your PNG.':err.message;status.setAttribute('data-error','');}
   }finally{
-   if(publicPublishAbort===controller){publicPublishAbort=null;posting=false;submit.disabled=false;cancel.disabled=false;submit.textContent='Try publishing again';}
+   if(operation===controller){operation=null;posting=false;submit.disabled=false;cancel.disabled=false;submit.textContent='Try publishing again';}
   }
  });
 }

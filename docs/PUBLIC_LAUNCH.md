@@ -31,6 +31,10 @@ Do not grant any table write or SELECT on new tables, EXECUTE on the takedown/tr
 3. Verify rejection of missing/expired challenges, duplicate fingerprint, wrong host/action, foreign origin, excess attempts, disabled writes, unsupported PNG, and outage. Exercise operator removal on a synthetic published image, exact-byte reupload rejection and post-cache 404. Verify production owner/runtime separation, no test or owner credentials, and legal/attribution/abuse contact.
 4. Keep Vercel protection on the existing protected release. Promote the separately verified public artifact only with owner-approved final scope; signed-out checks and alias confirmation are required. Hosting is free noncommercial beta; evaluate platform terms before monetization. Roll back to the protected artifact and restore project protection, or redeploy with writes paused, if needed.
 
+## Repeatable local browser regression
+
+The optional `scripts/verify-public-browser.mjs` drives a fresh headless Chrome profile against the built release and an in-memory PostgreSQL instance. Install pinned QA-only `@electric-sql/pglite@0.3.15` and `playwright-core@1.58.2` into a disposable directory (do not change application dependencies), set `ORBPRINT_QA_DIR` to that directory, `ORBPRINT_CHROME` to the Chrome binary, and optionally `ORBPRINT_PUBLIC_ARTIFACT` to the reviewed artifact directory. From the source root run `node scripts/verify-public-browser.mjs`. The widget and network verification are mocked, external requests blocked, and no live data, accounts, or services touched.
+
 ## Digest takedown (owner only)
 
 Review requests sent to **hi@attafii.dev** and record authorization privately. Extract exactly the 64 lowercase hex digest from a canonical `/glass/<digest>.png` URL for this deployment. Never upload a report or evidence to Orbprint. In a private operator shell load the separate Neon migration-owner connection and verified expected host/role via `ORBPRINT_OPERATOR_DATABASE_URL`, `ORBPRINT_OPERATOR_EXPECTED_HOST`, and `ORBPRINT_OPERATOR_EXPECTED_ROLE`. Do not use the runtime credential or expose an administrative HTTP route.
