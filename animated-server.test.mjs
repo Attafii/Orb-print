@@ -7,7 +7,7 @@ import {createProductionHandler,productionConfig} from './production-server.mjs'
 import {DEMO,DEFAULT_ANSWERS,makeOrbToken} from './core.mjs';
 import {PUBLISH_ACTION,PUBLISH_TOKEN_HEADER} from './turnstile-server.mjs';
 import {testPng} from './test-png.mjs';
-import {ANIMATION_V2_BYTES,ANIMATION_V2_COLORS,canonicalizeAnimationV2} from './animation.mjs';
+import {ANIMATION_V2_BYTES,ANIMATION_V2_COLORS,canonicalizeAnimationV2,ANIMATION_V3_BYTES,canonicalizeAnimationV3} from './animation.mjs';
 
 const now=Date.parse('2027-01-01T11:00:00Z');
 const settings={ENABLE_AUTHORIZED_SHADER:'true',ORB_PUBLIC_GLASS:'true',ORB_PROTECTED_PREVIEW:'false',ORB_PUBLIC_GLASS_UPLOADS:'true',ORB_ANIMATED_EXPORT:'true',ORB_ANIMATED_UPLOADS:'true',ORB_TURNSTILE_SITE_KEY:'0x4SyntheticSiteKeyOnlyForTests',ORB_TURNSTILE_SECRET_KEY:'0x4SyntheticSecretOnlyForTests'};
@@ -133,4 +133,18 @@ test('compact V2 upload uses same challenge replay, byte limits, digest and stor
   assert.equal((await fetch(origin+path,{headers:{'If-None-Match':content.headers.get('etag')}})).status,304);
  });
  await serve({ORB_ANIMATED_UPLOADS:'false'},async({early,verify})=>{assert.equal(await early(ANIMATION_V2_BYTES,'disabled-v2','application/octet-stream',{},'/glass-animation-v2'),503);assert.equal(verify(),0);});
+});
+
+test('transparent V3 publishing shares strict origin, replay, fixed size, digest and write switch',async()=>{
+ await serve({},async({origin,post,verify,early})=>{
+  const type='application/octet-stream',packet=Buffer.alloc(ANIMATION_V3_BYTES);
+  assert.equal(await early(2986896,'bad-v3-length',type,{},'/glass-animation-v3'),400);
+  assert.equal(await early(packet.length,'bad-v3-origin',type,{Origin:'https://foreign.invalid'},'/glass-animation-v3'),400);
+  assert.equal(await early(packet.length,null,type,{},'/glass-animation-v3'),403);assert.equal(verify(),0);
+  assert.equal((await post('/glass-animation-v2',packet,'shared-v3-token',type)).status,201);
+  assert.equal(await early(packet.length,'shared-v3-token',type,{},'/glass-animation-v3'),403);
+  const invalid=Buffer.from(packet);invalid[ANIMATION_V2_COLORS*3]=ANIMATION_V2_COLORS;assert.equal((await post('/glass-animation-v3',invalid,'bad-v3-index',type)).status,400);
+  const written=await post('/glass-animation-v3',packet,'new-v3-token',type);assert.equal(written.status,201);const {path}=await written.json(),bytes=Buffer.from(canonicalizeAnimationV3(packet)),response=await fetch(origin+path);assert.equal(response.status,200);assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);assert.equal(path,'/glass/'+createHash('sha256').update(bytes).digest('hex')+'.gif');const head=await fetch(origin+path,{method:'HEAD'});assert.equal(head.headers.get('content-length'),String(bytes.length));assert.equal((await fetch(origin+path,{headers:{'If-None-Match':head.headers.get('etag')}})).status,304);
+ });
+ await serve({ORB_ANIMATED_UPLOADS:'false'},async({early,verify})=>{assert.equal(await early(ANIMATION_V3_BYTES,'disabled-v3','application/octet-stream',{},'/glass-animation-v3'),503);assert.equal(verify(),0);});
 });

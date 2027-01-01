@@ -106,10 +106,10 @@ export async function confirmHostedGif(identity,{signal,fetcher=globalThis.fetch
  return allAbsent?'absent':'unknown';
 }
 export async function publishGifPacket(packet,identity,token,{signal,fetcher=globalThis.fetch,onConfirming=()=>{},timeoutMs=GIF_UPLOAD_DEADLINE,delays,version=1}={}){
- if(!validGifIdentity(identity)||![1,2].includes(version))throw Error('Invalid local GIF identity.');
+ if(!validGifIdentity(identity)||![1,2,3].includes(version))throw Error('Invalid local GIF identity.');
  let response,ambiguous=false;
  try{
-  response=await fetcher(version===2?'/glass-animation-v2':'/glass-animation',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Orbprint-Turnstile':token},body:packet,credentials:'same-origin',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(timeoutMs)])});
+  response=await fetcher(version===3?'/glass-animation-v3':version===2?'/glass-animation-v2':'/glass-animation',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Orbprint-Turnstile':token},body:packet,credentials:'same-origin',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(timeoutMs)])});
  }catch{signal.throwIfAborted();ambiguous=true;}
  if(response&&!ambiguous){
   if(response.status>=400&&response.status<500){

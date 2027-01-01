@@ -334,7 +334,7 @@ export function parseOrbRecipe(hash){
  let token=found[2],preset=null;const kind=found[1];
  if(kind==='glass'){const match=/^(0|[1-9]|10)\.([-_A-Za-z0-9]+)$/.exec(token);if(!match)throw Error('Invalid Glass recipe');preset=Number(match[1]);token=match[2];}
  const data=parseOrbToken(token);
- if(data.version<4||makeOrbToken(data.profile,data.answers,data.transparent,data.animated)!==token||kind==='loop'&&!data.animated||kind==='glass'&&(data.transparent||data.animated))throw Error('Invalid canonical recipe');
+ if(data.version<4||makeOrbToken(data.profile,data.answers,data.transparent,data.animated)!==token||kind==='loop'&&!data.animated||kind==='glass'&&data.animated)throw Error('Invalid canonical recipe');
  return {...data,animated:kind==='loop'?'loop':data.animated,preset,kind};
 }
 export function clickableEmbed(origin,profile,answers,transparent=false,animated=false,badge=true){

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import {ANIMATION_BYTES,canonicalizeAnimation,ANIMATION_V2_BYTES,canonicalizeAnimationV2} from './animation.mjs';
+import {ANIMATION_BYTES,canonicalizeAnimation,ANIMATION_V2_BYTES,canonicalizeAnimationV2,ANIMATION_V3_BYTES,canonicalizeAnimationV3} from './animation.mjs';
 import {gifContentIdentity,confirmHostedGif,publishGifPacket} from './turnstile-client.mjs';
 const packet=new Uint8Array(ANIMATION_BYTES),gif=Buffer.from(canonicalizeAnimation(packet));
 const identity=await gifContentIdentity(new Blob([gif],{type:'image/gif'}));
@@ -64,4 +64,12 @@ test('V2 retries only read-only confirmation via exact identity and uses compact
   if(opts.method==='POST'){posts++;assert.equal(p,'/glass-animation-v2');assert.equal(opts.body.byteLength,ANIMATION_V2_BYTES);throw Error('lost response');}
   heads++;assert.equal(p,id.path);assert.equal(opts.headers['X-Orbprint-Turnstile'],undefined);return new Response(null,{status:200,headers:{'content-type':'image/gif','content-length':String(data.length),etag:id.etag}});
  }});assert.equal(resolved,id.path);assert.equal(posts,1);assert.equal(heads,1);
+});
+
+test('V3 lost reply recovers exact transparent GIF without repeating POST',async()=>{
+ const compact=new Uint8Array(ANIMATION_V3_BYTES),data=canonicalizeAnimationV3(compact),id=await gifContentIdentity(new Blob([data],{type:'image/gif'}));let posts=0,heads=0;
+ const path=await publishGifPacket(compact,id,'fixture',{version:3,signal:ctl().signal,delays:[0],fetcher:async(p,opts)=>{
+  if(opts.method==='POST'){posts++;assert.equal(p,'/glass-animation-v3');assert.equal(opts.body.byteLength,ANIMATION_V3_BYTES);throw Error('lost response');}
+  heads++;assert.equal(p,id.path);assert.equal(opts.headers['X-Orbprint-Turnstile'],undefined);return new Response(null,{status:200,headers:{'content-type':'image/gif','content-length':String(data.length),etag:id.etag}});
+ }});assert.equal(path,id.path);assert.equal(posts,1);assert.equal(heads,1);
 });

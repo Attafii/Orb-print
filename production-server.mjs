@@ -82,14 +82,14 @@ export function createProductionHandler(config,{storage=null,read=readFile,chall
   if(req.headers.host!==config.host){code(res,400,'Invalid host',{'Connection':'close'});return;}if(!authorized(req,config)){code(res,401,'Protected preview',{'WWW-Authenticate':'Basic realm="Orbprint preview", charset="UTF-8"','Cache-Control':'private,no-store','Vary':'Authorization','Connection':'close'});return;}
   const path=req.url||'/';
   if(path.length>4200||path.includes('?')||path.includes('#')||path.includes('%')||path.includes('\\')){code(res,400,'Invalid path');return;}
-  if(config.visualOnly&&(path==='/glass'||path.startsWith('/glass/')||path.startsWith('/orb/')||path.startsWith('/orb-badge/')||path.startsWith('/orb-loop/')||path.startsWith('/orb-loop-badge/'))){code(res,503,'Protected visual preview only; image links unavailable',{'Retry-After':'3600'});return;}if((path==='/glass'||path==='/glass-animation'||path==='/glass-animation-v2')&&req.method==='POST'){
-   const animationV2=path==='/glass-animation-v2',animation=path==='/glass-animation'||animationV2;
+  if(config.visualOnly&&(path==='/glass'||path.startsWith('/glass/')||path.startsWith('/orb/')||path.startsWith('/orb-badge/')||path.startsWith('/orb-loop/')||path.startsWith('/orb-loop-badge/'))){code(res,503,'Protected visual preview only; image links unavailable',{'Retry-After':'3600'});return;}if((path==='/glass'||path==='/glass-animation'||path==='/glass-animation-v2'||path==='/glass-animation-v3')&&req.method==='POST'){
+   const animationV2=path==='/glass-animation-v2',animationV3=path==='/glass-animation-v3',animation=path==='/glass-animation'||animationV2||animationV3;
    if(animation&&!config.animated){code(res,404,'Not found');return;}
    if(animation&&!config.animationEnabled){code(res,503,'Animation publishing is paused.',{'Retry-After':'3600','Connection':'close'});return;}
    if(!config.glass){code(res,404,'Not found',{'Connection':'close'});return;}
    if(config.publicGlass&&!config.publicGlassUploads){code(res,503,'Publishing is paused. You can still download your PNG.',{'Retry-After':'3600','Connection':'close'});return;}
    let encoder;if(animation){try{encoder=await import('./animation.mjs');}catch{code(res,503,'Animation encoder unavailable',{'Retry-After':'60','Connection':'close'});return;}}
-   const ip=acceptUpload(req,config,animationV2?encoder.ANIMATION_V2_BYTES:encoder?.ANIMATION_BYTES);if(!ip){code(res,400,'Invalid image request',{'Connection':'close'});return;}
+   const ip=acceptUpload(req,config,animationV3?encoder.ANIMATION_V3_BYTES:animationV2?encoder.ANIMATION_V2_BYTES:encoder?.ANIMATION_BYTES);if(!ip){code(res,400,'Invalid image request',{'Connection':'close'});return;}
    const token=config.publicGlass?publishToken(req.headers):null;
    if(config.publicGlass&&!token){code(res,403,'Complete the verification before publishing.',{'Connection':'close'});return;}
    if(inFlight>=2){code(res,429,'Try again shortly',{'Retry-After':'5','Connection':'close'});return;}
@@ -106,7 +106,7 @@ export function createProductionHandler(config,{storage=null,read=readFile,chall
      if(pre.result==='replay'){code(res,403,'Verification already used. Please try again.',{'Connection':'close'});return;}
     }else pre=await storage.reserve(ip);
     if(pre.result!=='reserved'){code(res,429,'Upload limit reached',{'Retry-After':String(pre.retry||60),'Connection':'close'});return;}
-    let image;try{const input=await bodyOf(req,Number(req.headers['content-length']));image=animation?Buffer.from(animationV2?encoder.canonicalizeAnimationV2(input):encoder.canonicalizeAnimation(input)):canonicalizePng(input);if(image.length>PNG_MAX)throw Error('Image too large');}catch{if(!res.destroyed)code(res,400,animation?'Invalid or unsupported animation':'Invalid or unsupported PNG');return;}
+    let image;try{const input=await bodyOf(req,Number(req.headers['content-length']));image=animation?Buffer.from(animationV3?encoder.canonicalizeAnimationV3(input):animationV2?encoder.canonicalizeAnimationV2(input):encoder.canonicalizeAnimation(input)):canonicalizePng(input);if(image.length>PNG_MAX)throw Error('Image too large');}catch{if(!res.destroyed)code(res,400,animation?'Invalid or unsupported animation':'Invalid or unsupported PNG');return;}
     const digest=createHash('sha256').update(image).digest('hex'),out=animation?await storage.putGif(digest,image,ip):await storage.put(digest,image,ip);
     if(['rate_ip','rate_global','capacity'].includes(out.result)){code(res,429,'Upload limit reached',{'Retry-After':String(out.retry||60)});return;}
     if(out.result==='blocked'){code(res,410,'This image cannot be hosted.');return;}
