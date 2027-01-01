@@ -278,8 +278,8 @@ const galleryInfo=[
  ['prism','prism-labs','3','fluid','balanced'],['aurora','aurora-labs','2','quiet','statement'],['helix','helix-labs','0','fluid','balanced'],['comet','comet-labs','4','charged','statement'],
  ['fractal','fractal-labs','2','fluid','balanced'],['nebula','nebula-labs','3','quiet','statement'],['pulse','pulse-labs','1','charged','balanced'],['mosaic','mosaic-labs','0','fluid','balanced'],['obsidian','obsidian-labs','4','charged','statement'],['opal','opal-labs','3','fluid','balanced'],['frost','frost-labs','0','quiet','statement'],['chrono','chrono-labs','4','fluid','statement'],['biolume','biolume-labs','2','fluid','balanced'],['mirage','mirage-labs','3','fluid','statement']
 ];
-function mountGallery(id,i,interactive=true){const el=$(id);if(!el||el.dataset.mounted==='true')return;const [build,login,atmosphere,flow,presence]=galleryInfo[i];el.innerHTML=namespaceSvg(renderOrb({...DEMO,id:DEMO.id+i*13,login},undefined,false,{build,atmosphere,flow,presence},{interactive}),id);el.dataset.mounted='true';}
-mountGallery('hero-orb',0);mountGallery('how-orb',1,false);
+function mountGallery(id,i){const el=$(id);if(!el||el.dataset.mounted==='true')return;const [build,login,atmosphere,flow,presence]=galleryInfo[i];el.innerHTML=namespaceSvg(renderOrb({...DEMO,id:DEMO.id+i*13,login},undefined,false,{build,atmosphere,flow,presence},{interactive:true}),id);el.dataset.mounted='true';}
+mountGallery('hero-orb',0);mountGallery('how-orb',1);
 const galleryObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){const i=Number(entry.target.dataset.index);mountGallery(entry.target.id,i);galleryObserver.unobserve(entry.target);}},{rootMargin:'300px'});
 for(let i=0;i<galleryInfo.length;i++){const el=$('sample-'+i);el.dataset.index=String(i);el.closest('article').dataset.family=groups[galleryInfo[i][0]];galleryObserver.observe(el);}
 const galleryFilters=document.querySelector('#gallery-filters');
@@ -288,7 +288,7 @@ renderStage();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let motionPaused=false;
 const motionButton=$('motion-toggle');
-const targets=[...document.querySelectorAll('#hero-orb,#orb,.gallery-orb')];
+const targets=[...document.querySelectorAll('#hero-orb,#how-orb,#orb,.gallery-orb')];
 const observers=new IntersectionObserver(entries=>{for(const entry of entries)entry.target.dataset.inview=String(entry.isIntersecting);},{threshold:0.03});
 function applyMotion(){
  queueMicrotask(()=>{glass?.sync();fancyGalleryController?.sync();});
