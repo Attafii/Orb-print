@@ -2,14 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "public",
-  "buildCommand": "node -e \"require('node:fs').mkdirSync('public',{recursive:true});require('node:fs').writeFileSync('public/robots.txt','User-agent: *\\nDisallow: /\\n')\"",
+  "buildCommand": "node -e \"require('node:fs').mkdirSync('public',{recursive:true});require('node:fs').copyFileSync('robots.txt','public/robots.txt')\"",
   "regions": [
     "fra1"
   ],
   "functions": {
     "api/index.mjs": {
       "maxDuration": 15,
-      "includeFiles": "{index.html,style.css,app.mjs,core.mjs,glass.mjs,glass-disabled.mjs,build-flags.mjs,fancy-shader.mjs,turnstile-client.mjs,animation.mjs,gifenc.mjs}"
+      "includeFiles": "{index.html,favicon.svg,favicon.ico,og-orbprint-v1.png,robots.txt,style.css,app.mjs,core.mjs,glass.mjs,glass-disabled.mjs,build-flags.mjs,fancy-shader.mjs,turnstile-client.mjs,animation.mjs,gifenc.mjs}"
     }
   },
   "rewrites": [

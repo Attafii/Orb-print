@@ -1,0 +1,11 @@
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: LinkedInBot
+Allow: /$
+Allow: /og-orbprint-v1.png$
+Allow: /favicon.svg$
+Allow: /favicon.ico$
+Disallow: /
+
+User-agent: *
+Disallow: /
