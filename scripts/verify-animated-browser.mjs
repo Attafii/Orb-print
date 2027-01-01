@@ -55,6 +55,10 @@ try{
 
  const page=await context.newPage();page.setDefaultTimeout(90000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url,{waitUntil:'domcontentloaded'});
+ // Social metadata must be present without app mutation; Chrome must decode actual served assets.
+ const brand=await page.evaluate(async()=>{const get=(q,a)=>document.querySelector(q)?.getAttribute(a),imgs=[];for(const path of ['/favicon.svg','/favicon.ico','/og-orbprint-v1.png']){const img=new Image();img.src=path;await img.decode();imgs.push({path,width:img.naturalWidth,height:img.naturalHeight});}return {canonical:get('link[rel=canonical]','href'),og:get('meta[property="og:image"]','content'),twitter:get('meta[name="twitter:card"]','content'),icons:[...document.querySelectorAll('link[rel=icon]')].map(x=>x.getAttribute('href')),imgs};});
+ assert.equal(brand.canonical,'https://orbprint.vercel.app/');assert.equal(brand.og,'https://orbprint.vercel.app/og-orbprint-v1.png');assert.equal(brand.twitter,'summary_large_image');assert.deepEqual(brand.icons,['/favicon.ico','/favicon.svg']);assert.equal(brand.imgs[2].width,1200);assert.equal(brand.imgs[2].height,630);assert.ok(brand.imgs[1].width>=16);console.log('PASS static social metadata and both favicon formats plus 1200x630 OG decode in actual Chrome.');
+
  // All orbs remain interactive; no visible global motion button. Focused-orb shortcut and system reduced motion remain.
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.locator('#how-orb').scrollIntoViewIfNeeded();
