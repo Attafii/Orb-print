@@ -287,23 +287,18 @@ galleryFilters.addEventListener('click',e=>{const b=e.target.closest('[data-filt
 renderStage();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let motionPaused=false;
-const motionButton=$('motion-toggle');
 const targets=[...document.querySelectorAll('#hero-orb,#how-orb,#orb,.gallery-orb')];
 const observers=new IntersectionObserver(entries=>{for(const entry of entries)entry.target.dataset.inview=String(entry.isIntersecting);},{threshold:0.03});
 function applyMotion(){
  queueMicrotask(()=>{glass?.sync();fancyGalleryController?.sync();});
  const halted=motionPaused||reduced.matches||document.hidden;
  document.body.dataset.motionPaused=String(halted);
- motionButton.setAttribute('aria-pressed',String(motionPaused||reduced.matches));
- motionButton.textContent=reduced.matches?'Motion off (system)':motionPaused?'Resume motion':'Pause motion';
- motionButton.disabled=reduced.matches;
  if(halted)targets.forEach(resetMotion);
 }
-motionButton.addEventListener('click',()=>{motionPaused=!motionPaused;applyMotion();});
 reduced.addEventListener('change',applyMotion);document.addEventListener('visibilitychange',applyMotion);
 function resetMotion(el){el.style.removeProperty('--tilt-x');el.style.removeProperty('--tilt-y');el.style.removeProperty('--turn');el.dataset.interacting='false';}
 function attachMotion(el){
- el.classList.add('interactive-orb');el.tabIndex=0;el.setAttribute('role','group');el.setAttribute('aria-label','Interactive orb preview — use arrow keys to turn; Escape resets');
+ el.classList.add('interactive-orb');el.tabIndex=0;el.setAttribute('role','group');el.setAttribute('aria-label','Interactive orb preview — use arrow keys to turn; Escape resets; M toggles website motion');el.setAttribute('aria-keyshortcuts','M');
  observers.observe(el);let pending=null,raf=0,drag=null,kx=0,ky=0;
  function update(x,y,z){pending=[x,y,z];if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!pending||motionPaused||reduced.matches||document.hidden)return;const [a,b,c]=pending;el.dataset.interacting='true';el.style.setProperty('--tilt-x',a.toFixed(1)+'deg');el.style.setProperty('--tilt-y',b.toFixed(1)+'deg');el.style.setProperty('--turn',c.toFixed(1)+'deg');});}
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -316,7 +311,7 @@ function attachMotion(el){
  });
  function clear(){drag=null;pending=null;if(raf){cancelAnimationFrame(raf);raf=0;}kx=0;ky=0;resetMotion(el);}
  for(const ev of ['pointerleave','pointercancel','pointerup','blur'])el.addEventListener(ev,clear);
- el.addEventListener('keydown',e=>{if(motionPaused||reduced.matches)return;if(e.key==='Escape'||e.key==='Home'){clear();return}const deltas={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,4],ArrowDown:[0,-4]};if(!deltas[e.key])return;e.preventDefault();const [dx,dy]=deltas[e.key];kx=clamp(kx+dx,-16,16);ky=clamp(ky+dy,-10,10);update(ky,kx,kx*2);});
+ el.addEventListener('keydown',e=>{if(e.target===el&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&!e.repeat&&e.key.toLowerCase()==='m'){if(!reduced.matches){e.preventDefault();motionPaused=!motionPaused;applyMotion();$('motion-status').textContent=motionPaused?'Website motion off.':'Website motion on.';}return;}if(motionPaused||reduced.matches)return;if(e.key==='Escape'||e.key==='Home'){clear();return}const deltas={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,4],ArrowDown:[0,-4]};if(!deltas[e.key])return;e.preventDefault();const [dx,dy]=deltas[e.key];kx=clamp(kx+dx,-16,16);ky=clamp(ky+dy,-10,10);update(ky,kx,kx*2);});
 }
 targets.forEach(attachMotion);applyMotion();initCollectionGallery();
 if(ANIMATED_EXPORT&&/^#(?:orb|loop|glass)=/.test(location.hash)){try{const recipe=parseOrbRecipe(location.hash);if(recipe.kind==='glass'&&!GLASS_ENABLED)throw Error('Glass unavailable');profile=recipe.profile;answers=recipe.answers;transparent=recipe.transparent;animatedEmbed=recipe.animated;preferredCollection=recipe.kind==='glass'?'glass':'vector';preferredPreset=recipe.preset??0;stage=maxStage;reveal();announce('Matching public orb snapshot restored.');}catch{announce('This orb recipe is invalid or unavailable. Create a new orb instead.',true,$('hero-status'));}}
