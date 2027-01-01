@@ -79,7 +79,8 @@ export function mountGlass(host,profile,answers,{paused=()=>false,onFallback=()=
  let disposed=false,visible=true,frozen=false,capturingAnimation=false,suspended=false,raf=0,last=0,elapsed=0,dx=0,dy=0,frames=0,drag=null,size=0,qualityScale=1,avgCost=0,frameGap=50,hostWidth=host.clientWidth;const resizeObserver=new ResizeObserver(()=>{hostWidth=host.clientWidth;});resizeObserver.observe(host);
  const colors=spec.palette.slice(1).map(rgb);
  const set=(n,v)=>gl.uniform1f(u[n],v);
- function draw(t,quality=false,exportSize=700){
+ function draw(t,quality=false,exportSize=700,targetCtx=ctx){
+  const ctx=targetCtx;
   if(disposed||gl.isContextLost())return false;
   const start=performance.now();const desired=quality?exportSize:Math.round(clamp(hostWidth*Math.min(devicePixelRatio||1,1.15)*.65*qualityScale,136,280));
   if(size!==desired){source.width=source.height=desired;size=desired;gl.viewport(0,0,size,size);gl.uniform2f(u.uRes,size,size);}
@@ -112,20 +113,23 @@ export function mountGlass(host,profile,answers,{paused=()=>false,onFallback=()=
   capturingAnimation=true;
   const old={frozen,dx,dy,elapsed};frozen=true;sync();dx=dy=0;
   try{
-   const {ANIMATION_BYTES,ANIMATION_COUNT,ANIMATION_WIDTH,ANIMATION_HEIGHT,animationTime,encodeAnimationFrame,canonicalizeAnimation}=await import('./animation.mjs');
-   const sample=document.createElement('canvas');sample.width=ANIMATION_WIDTH;sample.height=ANIMATION_HEIGHT;
+   const {ANIMATION_V2_UNIQUE,ANIMATION_V2_WIDTH,ANIMATION_V2_HEIGHT,animationTimeV2,createAnimationEncoderV2}=await import('./animation.mjs');
+   const sample=document.createElement('canvas');sample.width=ANIMATION_V2_WIDTH;sample.height=ANIMATION_V2_HEIGHT;
    const sampleCtx=sample.getContext('2d',{alpha:false,willReadFrequently:true});if(!sampleCtx)throw Error('Animation compositor unavailable');
-   const packet=new Uint8Array(ANIMATION_BYTES);
-   for(let i=0;i<ANIMATION_COUNT;i++){
-    signal?.throwIfAborted();if(disposed||!draw(animationTime(i),true,350))throw Error('GPU unavailable');
-    sampleCtx.drawImage(output,0,0,sample.width,sample.height);
-    encodeAnimationFrame(sampleCtx.getImageData(0,0,sample.width,sample.height).data,packet,i);
-    onProgress(i+1,ANIMATION_COUNT);
-    await new Promise(resolve=>setTimeout(resolve,0));
-   }
-   signal?.throwIfAborted();if(disposed)throw Error('GPU unavailable');
-   const bytes=canonicalizeAnimation(packet);
-   return {packet,blob:new Blob([bytes],{type:'image/gif'})};
+   sampleCtx.setTransform(ANIMATION_V2_WIDTH/960,0,0,ANIMATION_V2_HEIGHT/1000,0,0);
+   const encoder=await createAnimationEncoderV2(signal);
+   try{
+    for(let i=0;i<ANIMATION_V2_UNIQUE;i++){
+     signal?.throwIfAborted();if(disposed||!draw(animationTimeV2(i),true,350,sampleCtx))throw Error('GPU unavailable');
+     await encoder.encode(sampleCtx.getImageData(0,0,sample.width,sample.height).data,i);
+     onProgress(i+1,ANIMATION_V2_UNIQUE);
+     await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    signal?.throwIfAborted();if(disposed)throw Error('GPU unavailable');
+    const {packet,bytes}=await encoder.finish();
+    signal?.throwIfAborted();if(disposed)throw Error('GPU unavailable');
+    return {version:2,packet,blob:new Blob([bytes],{type:'image/gif'})};
+   }finally{encoder.close();}
   }finally{
    capturingAnimation=false;if(!disposed){frozen=old.frozen;dx=old.dx;dy=old.dy;elapsed=old.elapsed;draw(old.frozen?0:elapsed,old.frozen);sync();}
   }

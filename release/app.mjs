@@ -208,7 +208,7 @@ function bindPublicGlassPublish(panel){
    posting=true;cancel.disabled=true;submit.textContent='Publishing...';status.textContent='Publishing your '+kind.toUpperCase()+'.';
    if(kind==='gif'){
     animated.markPending(identity);
-    const path=await publishGifPacket(blob,identity,token,{signal:controller.signal,onConfirming:()=>{if(current()){submit.textContent='Confirming...';status.textContent='Checking whether your GIF was hosted. No upload is being repeated.';}}});
+    const path=await publishGifPacket(blob,identity,token,{signal:controller.signal,version:animated.version(),onConfirming:()=>{if(current()){submit.textContent='Confirming...';status.textContent='Checking whether your GIF was hosted. No upload is being repeated.';}}});
     if(current())finishGif(path);return;
    }
    const response=await fetch('/glass',{method:'POST',headers:{'Content-Type':'image/png','X-Orbprint-Turnstile':token},body:blob,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
@@ -252,7 +252,7 @@ function bindAnimationControls(panel,onPublish){
   status.textContent='Capturing the animation locally...';
   try{
    fancyGalleryController?.release();
-   const captured=await instance.captureAnimation({signal:ctl.signal,onProgress:(done,total)=>{if(controller===ctl)status.textContent='Capturing frame '+done+' of '+total+'...';}});
+   const captured=await instance.captureAnimation({signal:ctl.signal,onProgress:(done,total)=>{if(controller===ctl)status.textContent='Creating animation: '+Math.round(done/total*100)+'%';}});
    if(controller!==ctl||instance!==glass)return;
    result=captured;showResult();
   }catch(err){if(controller===ctl)status.textContent=err.name==='AbortError'?'Capture canceled.':'Could not capture GIF. Your static image remains available.';}
@@ -268,7 +268,7 @@ function bindAnimationControls(panel,onPublish){
   finally{if(controller===ctl){controller=null;check.disabled=false;make.disabled=false;find('publish-gif').disabled=false;}}
  });
  find('copy-gif').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='GIF Markdown copied.';}catch{field.focus();field.select();status.textContent='GIF Markdown selected. Copy it using your keyboard.';}});
- return {busy:()=>Boolean(controller),packet:()=>result?.packet,localBlob:()=>result?.blob,pending:()=>pendingIdentity,markPending:identity=>{pendingIdentity=identity;if(result)showResult();},published:url=>{hostedUrl=url;pendingIdentity=null;showResult();find('copy-gif').focus();}};
+ return {busy:()=>Boolean(controller),packet:()=>result?.packet,version:()=>result?.version??1,localBlob:()=>result?.blob,pending:()=>pendingIdentity,markPending:identity=>{pendingIdentity=identity;if(result)showResult();},published:url=>{hostedUrl=url;pendingIdentity=null;showResult();find('copy-gif').focus();}};
 }
 
 const galleryInfo=[

@@ -244,10 +244,11 @@ export async function fetchProfile(login,{signal,fetcher=fetch}={}) {
   const repos=await get(url+'/repos?type=owner&sort=pushed&direction=desc&per_page=30');
   return normalizeProfile(u,repos);
 }
-export function readmeImageEmbed(image,recipe=null){const markup='![My Orbprint]('+image+')';return recipe?'['+markup+']('+recipe+')':markup;}
+function centeredReadme(content){return '<p align="center">\n  '+content+'\n</p>';}
+export function readmeImageEmbed(image,recipe=null,alt='My Orbprint'){const markup='<img src="'+xml(image)+'" alt="'+xml(alt)+'">';return centeredReadme(recipe?'<a href="'+xml(recipe)+'">'+markup+'</a>':markup);}
 export function makeEmbed(login, transparent=false) {
   if(!validLogin(login)) throw new Error('Invalid login.');
-  return '![Developer orbit for @'+login+'](./'+login+(transparent?'-orb-transparent.png':'-orb.png')+')';
+  return readmeImageEmbed('./'+login+(transparent?'-orb-transparent.png':'-orb.png'),null,'Developer orbit for @'+login);
 }
 
 export function parseGitHubProfile(input) {
@@ -344,7 +345,7 @@ export function clickableEmbed(origin,profile,answers,transparent=false,animated
   const still=directEmbed(origin,profile,answers,transparent,false,badge).image;
   // HTML picture provides the static default even when browsers ignore CSS
   // motion preferences inside embedded SVG images. The direct image stays unchanged.
-  return {...e,markdown:'<a href="'+recipe+'">\n  <picture>\n    <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n    <img src="'+still+'" alt="My Orbprint">\n  </picture>\n</a>'};
+  return {...e,markdown:centeredReadme('<a href="'+xml(recipe)+'">\n    <picture>\n      <source media="(prefers-reduced-motion: no-preference)" srcset="'+xml(e.image)+'">\n      <img src="'+xml(still)+'" alt="My Orbprint">\n    </picture>\n  </a>')};
  }
  return {...e,markdown:readmeImageEmbed(e.image,recipe)};
 }
