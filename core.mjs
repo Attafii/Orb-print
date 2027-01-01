@@ -334,8 +334,15 @@ export function parseOrbRecipe(hash){
 }
 export function clickableEmbed(origin,profile,answers,transparent=false,animated=false){
  const e=directEmbed(origin,profile,answers,transparent,Boolean(animated));
- if(animated==='loop')e.image=e.image.replace('/orb/','/orb-loop/');
- return {...e,markdown:'[![My Orbprint]('+e.image+')]('+orbRecipe(origin,profile,answers,{transparent,animated})+')'};
+ const recipe=orbRecipe(origin,profile,answers,{transparent,animated});
+ if(animated==='loop'){
+  e.image=e.image.replace('/orb/','/orb-loop/');
+  const still=directEmbed(origin,profile,answers,transparent,false).image;
+  // HTML picture provides the static default even when browsers ignore CSS
+  // motion preferences inside embedded SVG images. The direct image stays unchanged.
+  return {...e,markdown:'<a href="'+recipe+'">\n  <picture>\n    <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n    <img src="'+still+'" alt="My Orbprint">\n  </picture>\n</a>'};
+ }
+ return {...e,markdown:'[![My Orbprint]('+e.image+')]('+recipe+')'};
 }
 
 export const LOOP_STYLE=".orb-loop-static{display:none}@media(prefers-reduced-motion:reduce){.orb-loop-motion{display:none}.orb-loop-static{display:inline}}";

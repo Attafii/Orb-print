@@ -67,7 +67,7 @@ The repo-owned file option does not depend on Orbprint hosting. See [GitHub's pr
 
 ## Animated README exports (release candidate)
 
-The opt-in animation release adds a one-turn or looping vector SVG and genuine 22-frame, 4.4-second Fancy Orb GIF. Visitors can download the GIF without publishing, or explicitly verify and publish a shared-quota hosted GIF. Generated Markdown links to the exact interactive snapshot. Static SVG and PNG remain available and recommended for reduced motion. GitHub playback must be verified after deployment; see [animation verification and storage](docs/ANIMATED_STORAGE.md).
+The opt-in animation release adds a one-turn or looping vector SVG and genuine 22-frame, 4.4-second Fancy Orb GIF. Visitors can download the GIF without publishing, or explicitly verify and publish a shared-quota hosted GIF. Generated README markup links to the exact interactive snapshot. The looping SVG uses a GitHub-supported HTML picture with a static default and animation for viewers that indicate no reduced-motion preference. Direct image URLs remain available, but can animate even when reduced motion is enabled. Animated GIFs may loop in viewers without an automatic static fallback; choose PNG for static artwork. GitHub playback can vary. See [animation verification and storage](docs/ANIMATED_STORAGE.md).
 
 <p align="center"><img src="docs/media/orbprint-animated-demo.gif" width="245" alt="Locally captured animated Lumen Fancy Orb for the fictional nova-labs profile"></p>
 

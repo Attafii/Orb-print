@@ -14,7 +14,7 @@ test('recipe restores exact canonical public snapshot and rejects malformed or c
  const base='https://orbprint.vercel.app',a={...DEFAULT_ANSWERS,flow:'charged'};
  const u=orbRecipe(base,DEMO,a,{preset:7}),glass=parseOrbRecipe(new URL(u).hash);
  assert.equal(glass.preset,7);assert.equal(glass.profile.login,DEMO.login);assert.deepEqual(glass.answers,a);
- const loop=clickableEmbed(base,DEMO,a,true,'loop');assert.match(loop.image,/\/orb-loop\//);assert.equal(parseOrbRecipe(new URL(loop.markdown.match(/\]\(([^)]+)\)$/)[1]).hash).animated,'loop');
- assert.match(loop.markdown,/^\[!\[/);assert.throws(()=>parseOrbRecipe(new URL(u).hash.replace('glass=7.','glass=11.')));assert.throws(()=>parseOrbRecipe('#orb=bad'));assert.throws(()=>parseOrbRecipe('#loop='+directEmbed(base,DEMO,a).image.split('/').pop().slice(0,-4)));
+ const loop=clickableEmbed(base,DEMO,a,true,'loop');assert.match(loop.image,/\/orb-loop\//);assert.equal(parseOrbRecipe(new URL(loop.markdown.match(/href="([^"]+)"/)[1]).hash).animated,'loop');
+ assert.match(loop.markdown,/<picture>/);assert.ok(loop.markdown.includes('<source media="(prefers-reduced-motion: no-preference)" srcset="'+loop.image+'">'));assert.ok(loop.markdown.includes('<img src="'+directEmbed(base,DEMO,a,true,false).image+'" alt="My Orbprint">'));assert.match(clickableEmbed(base,DEMO,a,true,true).markdown,/^\[!\[/);assert.throws(()=>parseOrbRecipe(new URL(u).hash.replace('glass=7.','glass=11.')));assert.throws(()=>parseOrbRecipe('#orb=bad'));assert.throws(()=>parseOrbRecipe('#loop='+directEmbed(base,DEMO,a).image.split('/').pop().slice(0,-4)));
  const ordinary=renderOrb(DEMO,undefined,true,a,{animated:true}),loopSvg=renderOrb(DEMO,undefined,true,a,{animated:true,loop:true});assert.match(ordinary,/repeatCount="1"/);assert.doesNotMatch(ordinary,/orb-loop/);assert.match(loopSvg,/repeatCount="indefinite"/);assert.ok(loopSvg.includes(LOOP_STYLE));
 });
