@@ -33,6 +33,7 @@ try{
  browser=await chromium.launch({executablePath:chrome,headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const context=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true,reducedMotion:'reduce'});
  await context.addInitScript(()=>{
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.fixtureClipboard=String(text)}}});
   // The renderer draws into a detached WebGL source and composites to the visible 2D canvas.
   const register=HTMLCanvasElement.prototype.addEventListener;
   HTMLCanvasElement.prototype.addEventListener=function(type,...args){
@@ -54,6 +55,32 @@ try{
 
  const page=await context.newPage();page.setDefaultTimeout(90000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url,{waitUntil:'domcontentloaded'});
+ // The bottom decorative orb is deliberately static; creation, hero and gallery motion stay interactive.
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('#how-orb').scrollIntoViewIfNeeded();
+ await page.locator('#how-orb svg').waitFor();
+ assert.equal(await page.locator('#how-orb').getAttribute('aria-hidden'),'true');
+ assert.equal(await page.locator('#how-orb').getAttribute('tabindex'),null);
+ assert.equal(await page.locator('#how-orb .orb-surface, #how-orb animateTransform').count(),0);
+ assert.equal(await page.locator('#how-orb').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+ await page.locator('#how').screenshot({path:join(qa,'footer-static-how-desktop.png')});
+ const maker=page.locator('footer .footer-credit');assert.equal(await maker.textContent(),'Made by Attafi');assert.equal(await maker.getAttribute('href'),'https://attafii.dev/');
+ await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.locator('footer').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+ await page.screenshot({path:join(qa,'footer-credit-desktop.png')});
+ await page.locator('footer a.logo').focus();await page.keyboard.press('Tab');assert.ok(await maker.evaluate(el=>el===document.activeElement&&getComputedStyle(el).outlineStyle!=='none'&&parseFloat(getComputedStyle(el).outlineWidth)>0));
+ await page.locator('#motion-toggle').click();assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'true');assert.equal(await page.locator('#motion-toggle').getAttribute('aria-pressed'),'true');
+ await page.locator('#motion-toggle').click();assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'false');
+ await page.locator('#hero-orb').scrollIntoViewIfNeeded();await page.waitForFunction(()=>getComputedStyle(document.querySelector('#hero-orb .orb-surface')).animationPlayState==='running');
+ await page.locator('#sample-18').scrollIntoViewIfNeeded();await page.locator('#sample-18 .orb-surface').waitFor();await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sample-18 .orb-surface')).animationPlayState==='running');
+ assert.match(await page.locator('#sample-18').locator('xpath=..').textContent(),/Pulse/);
+ await page.locator('#sample-18').focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('#sample-18').style.getPropertyValue('--turn')!=='');await page.keyboard.press('Escape');
+ await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('#motion-toggle').isDisabled(),true);
+ assert.equal(await page.locator('#how-orb').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+ assert.equal(await page.locator('#hero-orb .orb-surface').evaluate(el=>getComputedStyle(el).animationName),'none');
+ for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);assert.ok(await maker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));if(width===390)await page.screenshot({path:join(qa,'footer-credit-mobile.png')});}
+ await page.setViewportSize({width:1440,height:900});
+ console.log('PASS static footer-adjacent orb, portfolio link, keyboard focus, global motion, real Pulse gallery and mobile.');
+
  await page.locator('#example').click();await page.locator('#mode-manual').click();await page.locator('button[data-collection=glass]').click();
  console.log('Choose Fancy preset');await page.locator('label.fancy-style').nth(7).click({timeout:12000});
  for(let n=0;n<3;n++)await page.locator('#next').click();
@@ -65,7 +92,7 @@ try{
  assert.equal(posts,0);assert.equal(scriptLoads,0);
  console.log('Capture ready');const dw=page.waitForEvent('download');await page.locator('#download-gif').click();const downloaded=await dw;assert.equal(downloaded.suggestedFilename(),'orbprint.gif');
  const local=await readFile(await downloaded.path());await writeFile(join(qa,'orbprint-animated-demo.gif'),local);await page.locator('.animated-export').screenshot({path:join(qa,'orbprint-animated-controls.png')});assert.equal(local.toString('ascii',0,6),'GIF89a');assert.ok(local.length<=3145728);
- const markdown=await page.locator('#gif-markdown').inputValue();assert.match(markdown,/orbprint\.gif/);const recipe=markdown.match(/\]\((http[^)]+)\)$/)[1];
+ const credit="\n\n<sub><a href=\"https://orbprint.vercel.app/\">Made with Orbprint</a></sub>";const markdown=await page.locator('#gif-markdown').inputValue();assert.match(markdown,/orbprint\.gif/);assert.ok(markdown.endsWith(credit));assert.equal(markdown.split(credit).length,2);const recipe=markdown.slice(0,-credit.length).match(/\]\((http[^)]+)\)$/)[1];await page.locator('#copy-gif').click();assert.equal(await page.evaluate(()=>window.fixtureClipboard),markdown);
  console.log('Publishing synthetic GIF');await page.locator('#publish-gif').click();await page.locator('.glass-publish-dialog[open]').waitFor();assert.equal(posts,0);const quotaRoute=route=>route.fulfill({status:429,body:'Local synthetic quota response'});await page.route('**/glass-animation',quotaRoute);await page.locator('#glass-confirm-publish').click();await page.locator('#glass-publish-status').filter({hasText:'Try again later or download your GIF.'}).waitFor();await page.unroute('**/glass-animation',quotaRoute);assert.equal(posts,0);assert.equal(gifHeads,0);let committedPath;const dropReply=async route=>{const response=await route.fetch();assert.equal(response.status(),201);committedPath=(await response.json()).path;await route.abort('failed');};await page.route('**/glass-animation',dropReply);await page.locator('#glass-confirm-publish').click();
  await page.locator('#open-gif:visible').waitFor({timeout:45000});const hostedUrl=await page.locator('#open-gif').getAttribute('href');assert.equal(hostedUrl,url+committedPath);assert.equal(gifHeads,1);await page.unroute('**/glass-animation',dropReply);
  const hosted=await fetch(hostedUrl),data=Buffer.from(await hosted.arrayBuffer());assert.equal(hosted.status,200);assert.equal(hosted.headers.get('content-type'),'image/gif');assert.ok(local.equals(data));assert.equal(createHash('sha256').update(data).digest('hex'),new URL(hostedUrl).pathname.slice(7,-4));
@@ -79,7 +106,7 @@ try{
   first.image.close();middle.image.close();last.image.close();decoder.close();return out;
  },hostedUrl);
  assert.equal(decoded.frames,22);assert.equal(decoded.repetition,Infinity);assert.equal(decoded.width,360);assert.equal(decoded.height,375);assert.equal(decoded.duration,200000);assert.ok(decoded.changed>1000);assert.ok(decoded.seam<decoded.changed);
- const oldGifMarkdown=await page.locator('#gif-markdown').inputValue(); await page.locator('#change-style').click(); await page.locator('label.fancy-style').nth(4).click(); await page.locator('#back').click(); assert.equal(await page.locator('#gif-markdown').inputValue(),oldGifMarkdown);assert.equal(await page.locator('#open-gif').getAttribute('href'),hostedUrl);const redownload=page.waitForEvent('download');await page.locator('#download-gif').click();assert.ok(local.equals(await readFile(await (await redownload).path())));
+ const oldGifMarkdown=await page.locator('#gif-markdown').inputValue();assert.equal(oldGifMarkdown,'[![My Orbprint]('+hostedUrl+')]('+recipe+')'+credit);await page.locator('#copy-gif').click();assert.equal(await page.evaluate(()=>window.fixtureClipboard),oldGifMarkdown); await page.locator('#change-style').click(); await page.locator('label.fancy-style').nth(4).click(); await page.locator('#back').click(); assert.equal(await page.locator('#gif-markdown').inputValue(),oldGifMarkdown);assert.equal(await page.locator('#open-gif').getAttribute('href'),hostedUrl);const redownload=page.waitForEvent('download');await page.locator('#download-gif').click();assert.ok(local.equals(await readFile(await (await redownload).path())));
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
  await page.screenshot({path:join(qa,'animated-glass-mobile.png')});
  console.log('Restore exact recipe');await page.close();
@@ -87,8 +114,15 @@ try{
  console.log('Read-only check after new capture');await restore.locator('#make-gif').click();await restore.locator('#download-gif:visible').waitFor({timeout:120000});await restore.locator('#check-gif').click();await restore.locator('#open-gif:visible').waitFor({timeout:30000});assert.equal(await restore.locator('#open-gif').getAttribute('href'),hostedUrl);assert.equal(posts,1);assert.equal(verified,1);assert.equal(gifHeads,2);
  console.log('Context loss during an in-flight read-only check');let startProbe;const probeReached=new Promise(resolve=>{startProbe=resolve;});let releaseProbe;const holdProbe=new Promise(resolve=>{releaseProbe=resolve;});const delayedProbe=async route=>{if(route.request().method()!=='HEAD')return route.continue();startProbe();await holdProbe;await route.continue().catch(()=>{});};await restore.route('**/glass/*.gif',delayedProbe);await restore.locator('#check-gif').click();await probeReached;await restore.evaluate(()=>{const source=window.fixtureGlassSource;const family=document.querySelector('#orb canvas').dataset.backend;source.getContext(family).getExtension('WEBGL_lose_context').loseContext();});await restore.locator('#open-image:visible').waitFor();releaseProbe();await restore.unroute('**/glass/*.gif',delayedProbe);assert.equal(await restore.locator('#open-gif:visible').count(),0);assert.equal(posts,1);assert.equal(verified,1);
  await restore.locator('#change-style').click();await restore.locator('button[data-collection=vector]').click();for(let n=0;n<4;n++)await restore.locator('#next').click();
+
+ for(const motion of ['static','animated','loop']){
+  await restore.locator('label:has(input[name=embed-motion][value='+motion+'])').click();
+  const snippet=await restore.locator('#markdown').inputValue(),image=await restore.locator('#open-image').getAttribute('href');
+  assert.ok(snippet.endsWith(credit));assert.equal(snippet.split(credit).length,2);assert.ok(snippet.includes(image));await restore.locator('#copy').click();assert.equal(await restore.evaluate(()=>window.fixtureClipboard),snippet);await restore.locator('#copy-image').click();assert.equal(await restore.evaluate(()=>window.fixtureClipboard),image);
+ }
+ await restore.locator('.readme-detail summary').click();const relative=await restore.locator('#relative').inputValue();assert.ok(relative.endsWith(credit)&&relative.includes('(./nova-labs-orb'));
  await restore.locator('label:has(input[name=embed-motion][value=loop])').click();const loop=await restore.locator('#open-image').getAttribute('href');assert.match(loop,/orb-loop/);const r=await fetch(loop);assert.equal(r.status,200);const svg=await r.text();assert.match(svg,/repeatCount="indefinite"/);assert.match(svg,/prefers-reduced-motion/);const reducedPage=await context.newPage();await reducedPage.goto(loop);const reducedStyles=await reducedPage.evaluate(()=>({static:getComputedStyle(document.querySelector('.orb-loop-static')).display,moving:getComputedStyle(document.querySelector('.orb-loop-motion')).display}));assert.equal(reducedStyles.static,'inline');assert.equal(reducedStyles.moving,'none');await reducedPage.emulateMedia({reducedMotion:'no-preference'});const regularStyles=await reducedPage.evaluate(()=>({static:getComputedStyle(document.querySelector('.orb-loop-static')).display,moving:getComputedStyle(document.querySelector('.orb-loop-motion')).display}));assert.equal(regularStyles.static,'none');assert.equal(regularStyles.moving,'inline');await reducedPage.close();
- const vectorMarkdown=await restore.locator('#markdown').inputValue();const vectorRecipe=vectorMarkdown.match(/href="([^"]+)"/)[1];
+ const vectorMarkdown=await restore.locator('#markdown').inputValue();assert.ok(vectorMarkdown.endsWith(credit));const vectorRecipe=vectorMarkdown.match(/href="([^"]+)"/)[1];
  const motionPicture=await context.newPage();await motionPicture.setContent(vectorMarkdown);
  await motionPicture.waitForFunction(()=>document.querySelector('img').currentSrc.includes('/orb/'));const stillSrc=await motionPicture.locator('img').evaluate(img=>img.currentSrc);
  assert.match(stillSrc,/\/orb\//);assert.equal(await motionPicture.locator('source').getAttribute('srcset'),loop);

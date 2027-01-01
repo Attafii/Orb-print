@@ -33,6 +33,7 @@ try{
  browser=await chromium.launch({executablePath:chrome,headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const context=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true,reducedMotion:'reduce'});
  await context.addInitScript(()=>{
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.fixtureClipboard=String(text)}}});
   // The renderer draws into a detached WebGL source and composites to the visible 2D canvas.
   const register=HTMLCanvasElement.prototype.addEventListener;
   HTMLCanvasElement.prototype.addEventListener=function(type,...args){
@@ -115,8 +116,8 @@ try{
  await page.screenshot({path:join(qa,'public-glass-confirm-mobile.png')});
  await page.locator('#glass-confirm-publish').click();
  await page.locator('#copy-glass:visible').waitFor({timeout:30000});
- const markdown=await page.locator('#glass-markdown').inputValue();
- const pngUrl=await page.locator('#open-glass').getAttribute('href');
+ const markdown=await page.locator('#glass-markdown').inputValue();assert.ok(markdown.endsWith("\n\n<sub><a href=\"https://orbprint.vercel.app/\">Made with Orbprint</a></sub>"));
+ const pngUrl=await page.locator('#open-glass').getAttribute('href');await page.locator('#copy-glass').click();assert.equal(await page.evaluate(()=>window.fixtureClipboard),markdown);
  assert.match(markdown,/!\[My Orbprint\]\(http:\/\/127\.0\.0\.1:\d+\/glass\/[a-f0-9]{64}\.png\)/);
  const png=await fetch(pngUrl),data=Buffer.from(await png.arrayBuffer());
  assert.equal(png.status,200);assert.equal(png.headers.get('content-type'),'image/png');

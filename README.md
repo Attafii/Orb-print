@@ -49,18 +49,24 @@ For example, this is the fictional hosted SVG above:
 
 ```markdown
 ![My developer orb](https://orbprint.vercel.app/orb/WzQsIjQyOCIsIm5vdmEtbGFicyIsdHJ1ZSxbIlR5cGVTY3JpcHQiLCJSdXN0IiwiVHlwZVNjcmlwdCIsIkphdmFTY3JpcHQiLCJQeXRob24iXSx7ImJ1aWxkIjoiaW50ZXJmYWNlcyIsImF0bW9zcGhlcmUiOiJhdXRvIiwiZmxvdyI6ImZsdWlkIiwicHJlc2VuY2UiOiJiYWxhbmNlZCJ9LGZhbHNlLGZhbHNlXQ.svg)
+
+<sub><a href="https://orbprint.vercel.app/">Made with Orbprint</a></sub>
 ```
 
 And the hosted fictional Glass PNG:
 
 ```markdown
 ![My glass orb](https://orbprint.vercel.app/glass/8adc10c562df572b3acddb214ccb776cf62c1315aff3e87a71ea6084a03a9e46.png)
+
+<sub><a href="https://orbprint.vercel.app/">Made with Orbprint</a></sub>
 ```
 
-Replace the example links with your own generated links. Alternatively, download a static image and commit it alongside your README:
+Replace the example links with your own generated links. New generated snippets add a small “Made with Orbprint” link beneath the artwork. Alternatively, download a static image and commit it alongside your README:
 
 ```markdown
 ![My developer orb](./assets/my-orb.png)
+
+<sub><a href="https://orbprint.vercel.app/">Made with Orbprint</a></sub>
 ```
 
 The repo-owned file option does not depend on Orbprint hosting. See [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme).
@@ -101,3 +107,7 @@ npm run build
 The default build creates `dist-vector/`, without the optional Fancy Orb shader or its derivative assets. Deploy only the reviewed release artifact, not this source tree. Read the [launch runbook](LAUNCH.md) for protected preview setup and the [public launch procedure](docs/PUBLIC_LAUNCH.md) for the reviewed public deployment, security limits, and operator controls.
 
 The live public pilot is distinct from authenticated staging and preview deployments. Its source repository remains private. Animated SVG playback in GitHub is experimental; static exports and links are recommended.
+
+---
+
+[Made by Attafi](https://attafii.dev/)

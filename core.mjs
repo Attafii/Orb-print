@@ -241,9 +241,12 @@ export async function fetchProfile(login,{signal,fetcher=fetch}={}) {
   const repos=await get(url+'/repos?type=owner&sort=pushed&direction=desc&per_page=30');
   return normalizeProfile(u,repos);
 }
+const README_CREDIT="\n\n<sub><a href=\"https://orbprint.vercel.app/\">Made with Orbprint</a></sub>";
+function withReadmeCredit(markdown){return markdown+README_CREDIT;}
+export function readmeImageEmbed(image,recipe=null){const markup='![My Orbprint]('+image+')';return withReadmeCredit(recipe?'['+markup+']('+recipe+')':markup);}
 export function makeEmbed(login, transparent=false) {
   if(!validLogin(login)) throw new Error('Invalid login.');
-  return '![Developer orbit for @'+login+'](./'+login+(transparent?'-orb-transparent.png':'-orb.png')+')';
+  return withReadmeCredit('![Developer orbit for @'+login+'](./'+login+(transparent?'-orb-transparent.png':'-orb.png')+')');
 }
 
 export function parseGitHubProfile(input) {
@@ -297,7 +300,7 @@ export function directEmbed(origin,profile,answers,transparent=false,animated=fa
  const url=new URL(origin);
  if(url.pathname!=='/'||url.search||url.hash||url.username||url.password||!['https:','http:'].includes(url.protocol))throw Error('Invalid image origin');
  const image=url.origin+'/orb/'+makeOrbToken(profile,answers,transparent,animated)+'.svg';
- return {image,markdown:'![My Orbprint]('+image+')'};
+ return {image,markdown:readmeImageEmbed(image)};
 }
 
 export function namespaceSvg(svg,name) {
@@ -340,9 +343,9 @@ export function clickableEmbed(origin,profile,answers,transparent=false,animated
   const still=directEmbed(origin,profile,answers,transparent,false).image;
   // HTML picture provides the static default even when browsers ignore CSS
   // motion preferences inside embedded SVG images. The direct image stays unchanged.
-  return {...e,markdown:'<a href="'+recipe+'">\n  <picture>\n    <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n    <img src="'+still+'" alt="My Orbprint">\n  </picture>\n</a>'};
+  return {...e,markdown:withReadmeCredit('<a href="'+recipe+'">\n  <picture>\n    <source media="(prefers-reduced-motion: no-preference)" srcset="'+e.image+'">\n    <img src="'+still+'" alt="My Orbprint">\n  </picture>\n</a>')};
  }
- return {...e,markdown:'[![My Orbprint]('+e.image+')]('+recipe+')'};
+ return {...e,markdown:readmeImageEmbed(e.image,recipe)};
 }
 
 export const LOOP_STYLE=".orb-loop-static{display:none}@media(prefers-reduced-motion:reduce){.orb-loop-motion{display:none}.orb-loop-static{display:inline}}";
