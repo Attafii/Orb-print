@@ -55,7 +55,7 @@ try{
 
  const page=await context.newPage();page.setDefaultTimeout(90000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url,{waitUntil:'domcontentloaded'});
- // The how, creation, hero and gallery orbs remain interactive; only footer controls were relocated.
+ // All orbs remain interactive; no visible global motion button. Focused-orb shortcut and system reduced motion remain.
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.locator('#how-orb').scrollIntoViewIfNeeded();
  await page.locator('#how-orb svg').waitFor();
@@ -69,18 +69,18 @@ try{
  assert.equal(await page.locator('footer button, footer #motion-toggle').count(),0);assert.doesNotMatch(await page.locator('footer').textContent(),/pause motion|pause animation|resume motion/i);
  await page.screenshot({path:join(qa,'footer-credit-desktop.png')});
  await page.locator('footer a.logo').focus();await page.keyboard.press('Tab');assert.ok(await maker.evaluate(el=>el===document.activeElement&&getComputedStyle(el).outlineStyle!=='none'&&parseFloat(getComputedStyle(el).outlineWidth)>0));
- const motion=page.locator('.hero-caption #motion-toggle');assert.equal(await motion.count(),1);assert.equal(await motion.evaluate(el=>el.getBoundingClientRect().height>=44),true);await motion.focus();assert.ok(await motion.evaluate(el=>el===document.activeElement&&getComputedStyle(el).outlineStyle!=='none'));await page.keyboard.press('Enter');assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'true');assert.equal(await page.locator('#motion-toggle').getAttribute('aria-pressed'),'true');
- await page.keyboard.press('Space');assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'false');await page.locator('.hero').scrollIntoViewIfNeeded();await page.screenshot({path:join(qa,'hero-motion-desktop.png')});
+ assert.equal(await page.locator('#motion-toggle, .motion-control, .hero-motion').count(),0);assert.equal(await page.getByRole('button',{name:/pause (motion|animation)|resume motion/i}).count(),0);await page.locator('#github-input').fill('');await page.locator('#github-input').press('m');assert.equal(await page.locator('#github-input').inputValue(),'m');assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'false');await page.locator('#github-input').fill('');const hero=page.locator('#hero-orb');await hero.focus();assert.equal(await hero.getAttribute('aria-keyshortcuts'),'M');await page.keyboard.press('m');assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'true');assert.equal(await page.locator('#motion-status').textContent(),'Website motion off.');
+ await page.keyboard.press('m');assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'false');assert.equal(await page.locator('#motion-status').textContent(),'Website motion on.');await hero.evaluate(el=>el.blur());await page.locator('.hero').scrollIntoViewIfNeeded();await page.screenshot({path:join(qa,'hero-no-motion-button-desktop.png')});
  await page.locator('#hero-orb').scrollIntoViewIfNeeded();await page.waitForFunction(()=>getComputedStyle(document.querySelector('#hero-orb .orb-surface')).animationPlayState==='running');
  await page.locator('#sample-18').scrollIntoViewIfNeeded();await page.locator('#sample-18 .orb-surface').waitFor();await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sample-18 .orb-surface')).animationPlayState==='running');
  assert.match(await page.locator('#sample-18').locator('xpath=..').textContent(),/Pulse/);
  await page.locator('#sample-18').focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('#sample-18').style.getPropertyValue('--turn')!=='');await page.keyboard.press('Escape');
- await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('#motion-toggle').disabled&&document.body.dataset.motionPaused==='true');assert.equal(await page.locator('#motion-toggle').isDisabled(),true);
+ await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.body.dataset.motionPaused==='true');await hero.focus();await page.keyboard.press('m');assert.equal(await page.locator('body').getAttribute('data-motion-paused'),'true');await hero.evaluate(el=>el.blur());
  assert.equal(await page.locator('#how-orb .orb-surface').evaluate(el=>getComputedStyle(el).animationName),'none');
  assert.equal(await page.locator('#hero-orb .orb-surface').evaluate(el=>getComputedStyle(el).animationName),'none');
- for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);assert.ok(await maker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));if(width===390)await page.screenshot({path:join(qa,'footer-credit-mobile.png')});await motion.scrollIntoViewIfNeeded();assert.ok(await motion.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.left>=p.left&&r.right<=p.right&&r.height>=44}));if(width===390)await page.screenshot({path:join(qa,'hero-motion-mobile.png')});}
+ for(const width of [320,390]){await page.setViewportSize({width,height:844});await page.locator('footer').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);assert.ok(await maker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));if(width===390)await page.screenshot({path:join(qa,'footer-credit-mobile.png')});await hero.scrollIntoViewIfNeeded();assert.equal(await page.locator('.hero-caption button').count(),0);if(width===390)await page.screenshot({path:join(qa,'hero-no-motion-button-mobile.png')});}
  await page.setViewportSize({width:1440,height:900});
- console.log('PASS footer control removed, interactive how-orb restored, maker link, hero keyboard motion toggle, real Pulse gallery and mobile.');
+ console.log('PASS no global motion button in hero/footer/DOM, focused-orb M shortcut, text input unaffected, OS motion preference, all orb interactivity and mobile.');
 
  await page.locator('#example').click();await page.locator('#mode-manual').click();await page.locator('button[data-collection=glass]').click();
  console.log('Choose Fancy preset');await page.locator('label.fancy-style').nth(7).click({timeout:12000});
