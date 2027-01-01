@@ -91,8 +91,8 @@ try{
  await page.locator('button[data-collection=vector]').click();
  for(let n=0;n<4;n++)await page.locator('#next').click();
  const svgUrl=await page.locator('#open-image').getAttribute('href');
- assert.match(svgUrl,/\/orb\/.*\.svg$/);
- const svg=await fetch(svgUrl);assert.equal(svg.status,200);assert.match(await svg.text(),/<svg/);
+ assert.match(svgUrl,/\/orb-badge\/.*\.svg$/);
+ const svg=await fetch(svgUrl);assert.equal(svg.status,200);assert.match(await svg.text(),/Made with Orbprint/);
  await page.locator('#change-style').click();
  await page.locator('button[data-collection=glass]').click();
  for(let n=0;n<3;n++)await page.locator('#next').click();
