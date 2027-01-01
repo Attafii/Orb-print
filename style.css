@@ -53,3 +53,21 @@ body[data-motion-paused=true] .interactive-orb .orb-surface{animation-play-state
 .glass-publish-dialog #glass-verification-widget{max-inline-size:100%;overflow-x:auto}
 
 .animated-export{border-top:1px solid var(--line,#333);margin-top:1.25rem;padding-top:1rem}.animated-export .result-actions{flex-wrap:wrap}.animated-export textarea{width:100%}
+/* The title retains a single accessible sentence. Grid cells share the
+   longest word's dimensions, so the input and orbit never jump on a change.
+   The default is static until the existing website motion state is ready. */
+.hero-word-rotation{display:inline-grid;vertical-align:baseline;white-space:nowrap}
+.hero-word-rotation>em{grid-area:1/1;opacity:0;justify-self:start}
+.hero-word-rotation>em:first-child{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  body[data-motion-paused=false] .hero-word-rotation>em{animation:hero-word-cycle 16s linear infinite}
+  body[data-motion-paused=false] .hero-word-rotation>em:nth-child(2){animation-delay:-12s}
+  body[data-motion-paused=false] .hero-word-rotation>em:nth-child(3){animation-delay:-8s}
+  body[data-motion-paused=false] .hero-word-rotation>em:nth-child(4){animation-delay:-4s}
+}
+@keyframes hero-word-cycle{
+  0%,22.75%{opacity:1;transform:translateY(0)}
+  25%{opacity:0;transform:translateY(-.06em)}
+  97.75%{opacity:0;transform:translateY(.06em)}
+  100%{opacity:1;transform:translateY(0)}
+}
