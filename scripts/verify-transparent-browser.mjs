@@ -46,8 +46,7 @@ try{
   if(target.startsWith(url+'/'))return route.continue();
   if(target==='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'){
    scriptLoads++;
-   const mode=widgetMode;
-   const body="let options;window.fixtureWidgetStarted=false;window.turnstile={render:(element,value)=>{options=value;return 'fixture-widget'},execute:()=>{window.fixtureWidgetStarted=true;window.fixtureLateWidgetCallback=()=>options.callback('synthetic-local-"+mode+"-token');"+(mode==='challenge'?'':'setTimeout(window.fixtureLateWidgetCallback,50);')+"},remove:()=>{}};";
+   const body="let options,counter=0;window.fixtureWidgetStarted=false;window.turnstile={render:(element,value)=>{options=value;return 'fixture-widget'},execute:()=>{window.fixtureWidgetStarted=true;const token='synthetic-local-'+(++counter===1?'success':'post')+'-token';window.fixtureLateWidgetCallback=()=>options.callback(token);setTimeout(window.fixtureLateWidgetCallback,50);},remove:()=>{}};";
    return route.fulfill({contentType:'application/javascript',body});
   }
   return route.abort('blockedbyclient');
