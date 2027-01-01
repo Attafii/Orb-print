@@ -9,7 +9,7 @@
   "functions": {
     "api/index.mjs": {
       "maxDuration": 15,
-      "includeFiles": "{index.html,style.css,app.mjs,core.mjs,glass.mjs,glass-disabled.mjs,build-flags.mjs,fancy-shader.mjs}"
+      "includeFiles": "{index.html,style.css,app.mjs,core.mjs,glass.mjs,glass-disabled.mjs,build-flags.mjs,fancy-shader.mjs,turnstile-client.mjs}"
     }
   },
   "rewrites": [
