@@ -25,12 +25,21 @@ function withAbort(promise,signal){
   promise.then(resolve,reject).finally(()=>signal.removeEventListener('abort',canceled));
  });
 }
-export async function verifyGlassPublisher(container,{signal}){
+export function publishFailureMessage(kind,status){
+ const format=kind==='gif'?'GIF':'PNG';
+ if(status===403)return 'Verification expired or was already used. Please try again.';
+ if(status===429)return 'The publishing limit was reached. Try again later or download your '+format+'.';
+ if(status===410)return 'This image cannot be hosted.';
+ if(status===503)return 'Publishing is temporarily unavailable. Try again later or download your '+format+'.';
+ return 'Could not publish this image. Please try again.';
+}
+export async function verifyGlassPublisher(container,{signal,kind='png'}){
+ const format=kind==='gif'?'GIF':'PNG';
  const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(8000)]);
  const response=await fetch('/publish-config',{cache:'no-store',credentials:'same-origin',signal:requestSignal});
  if(!response.ok)throw Error('Publishing is temporarily unavailable.');
  const settings=await response.json();
- if(!settings.enabled||typeof settings.siteKey!=='string')throw Error('Publishing is paused. You can still download your PNG.');
+ if(!settings.enabled||kind==='gif'&&settings.animationEnabled!==true||typeof settings.siteKey!=='string')throw Error('Publishing is paused. You can still download your '+format+'.');
  const provider=await withAbort(loadProvider(),signal);
  if(signal.aborted)throw abortError();
  return new Promise((resolve,reject)=>{
@@ -52,7 +61,7 @@ export async function verifyGlassPublisher(container,{signal}){
     'expired-callback':()=>failed('Verification expired. Please try again.'),
     'timeout-callback':()=>failed('Verification timed out. Please try again.'),
     'error-callback':()=>{failed('Verification could not finish. Please try again.');return true;},
-    'unsupported-callback':()=>failed('This browser cannot verify. You can still download your PNG.')
+    'unsupported-callback':()=>failed('This browser cannot verify. You can still download your '+format+'.')
    });
    if(settled){try{provider.remove(widget);}catch{}return;}
    provider.execute(widget);
