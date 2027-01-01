@@ -1,0 +1,24 @@
+{
+  "shaderAuthorized": true,
+  "files": {
+    "app.mjs": "425b2bb8839e348815b0fd1096ee7da85096f203293bf2fd183b904cbdfdedb2",
+    "core.mjs": "7d22b721bb064b7efa75e5419876d25a902705c81cb725577f76a5f961af3e72",
+    "style.css": "2f9f71cbec317fc646e545f8ecfe13b21ee9adbed41bebf2c3c7a9591330c032",
+    "index.html": "4d5ae56ffb2815c0d88e1a9c0053d2e86fd127ced206ddedbe1aa1fa443d96f2",
+    "png.mjs": "93d43a0b2c64607f0d1b8df77be865b574c24a510e4e024b6580e2c832197745",
+    "storage.mjs": "59810d4408c71e4ac383af0aaa4bf56617445377b342cd1c383f2bb010705c8b",
+    "package.json": "0714da8c8788e5adac00d0abcdf0d2e044172394f8f2142167d3a12db977cd37",
+    "package-lock.json": "86d560ac3c31c9a9b242f92e1f6b7bc3a58f9de12a104e13d36a3e6828c881ec",
+    "db/schema.sql": "37da3b2bef0556c6e5145d8d726b9e8c121fb6f25224933ab2accb3118e236a2",
+    "legacy-v3.mjs": "2a9d42cac49068fdf90d048209cb4bae86bbf66b30845bef467723956225c6cc",
+    "ATTRIBUTION.md": "a9ce903c6257fb4f080c58dd5919d6068d85bc12d07048fb117954ec38072213",
+    "LAUNCH.md": "df72089ab2d4b09d0730e68baf07704b1a02edb01075b4cff7bb2be6a27b47ed",
+    "server.mjs": "fb19732981234dec7e8a03e4953ebf65b15e5d858287a88a88e0c9a871ea7b10",
+    "api/index.mjs": "672078fd8e145382f774435e4b5b6ebb8ff33180ca50e3a2644950cd8c80f702",
+    "vercel.json": "c6bcba8a750a3859da0144998eee14ec2ef20913edf28c780dc95541da6e2513",
+    "glass-disabled.mjs": "a53489a2158a3bcdd52245c18b24ddd1d5be132978f56073c93be23b12b369d5",
+    "glass.mjs": "8b723adaa2346b7a0251c7283f995d691926d3783b8c67d72fecc2b7acdee3a2",
+    "fancy-shader.mjs": "41c598126df23d258a69f06586678990386371677a6c14860532499ad39c589f",
+    "build-flags.mjs": "f7d51e8f105eff48164b250db8b3794e4863f169ddcd3d87e0485ed7d40c09aa"
+  }
+}
