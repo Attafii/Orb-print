@@ -1,12 +1,57 @@
 # Orbprint
 
-Free developer identity artwork for GitHub profile READMEs. Create automatically from a bounded public repository-language snapshot or choose from the visual collection. Includes 26 original Orbprint vector styles and, when explicitly authorized in the build, 11 source-faithful Fancy Orb glass presets. Automatic selection is deterministic artistic variation, not personality or skill inference.
+**Your code has a signature.** Turn a public GitHub profile into a piece of generative artwork for the profile README you already have.
 
-- No account, payment, external AI, private GitHub scopes, automatic GitHub edits or tracking.
-- Static SVG/PNG downloads; versioned SVG image links when durable service is running. Experimental four-second animated SVG; GitHub/Camo playback not yet verified.
-- Protected visual-only preview may run without Neon and supports local generation/downloads only. It does not create durable image links.
-- Production candidate supports verified dedicated Neon storage, quotas, protected auth, and canonical bounded PNGs. Public release is not approved.
+No sign-in. No private repository access. Nothing is posted to GitHub for you.
 
-See [LAUNCH.md](LAUNCH.md) for build/runtime/deployment and database gates, [ATTRIBUTION.md](ATTRIBUTION.md) for source credits, and [db/schema.sql](db/schema.sql) for the isolated migration.
+[See the demo](#demo) · [Add an orb to GitHub](#add-it-to-your-github-profile) · [Gallery](#gallery) · [Developer setup](#developer-setup)
 
-Use Node 24.x. Run `npm ci` then `npm test`. Build a fresh release artifact using `npm run build` with explicit flags; deploy only the reviewed artifact, never this source tree. Vercel template is copied into the release artifact. Provision secrets only in encrypted hosting environment. The prior local development preview is independent.
+![Orbprint landing page with a luminous blue orb and a GitHub profile input](docs/media/orbprint-landing.webp)
+
+## Demo
+
+In the preview, click **Try a fictional example**, then **Generate for me**. Orbprint creates an orb for the fictional profile `@nova-labs`. Try **Change orb** to choose another style, then switch between **Dark Card** and **Transparent Card** to see how the artwork looks before downloading.
+
+![Orbprint's fictional demo showing a gold orb, style controls, and PNG and SVG export options](docs/media/orbprint-demo.webp)
+
+Screenshots show the actual local preview build. Public access and GitHub-hosted image links are not yet verified.
+
+## Make it yours
+
+1. **Start with a profile.** Enter your public GitHub username or profile URL. Orbprint uses your public account ID and a limited sample of repository languages.
+2. **Choose an approach.** **Generate for me** picks a starting style from that sample. **Make it my own** lets you choose the style and creative settings.
+3. **Keep the artwork.** Export a static image. The orb is a visual signature, not a score, personality profile, or verified identity.
+
+## Add it to your GitHub profile
+
+Download your image and commit it to the repository whose name matches your GitHub username. Reference the file from that repo's `README.md`:
+
+```markdown
+![My developer orb](./assets/my-orb.png)
+```
+
+Use your actual filename and path. This method doesn't depend on Orbprint hosting or GitHub fetching an authenticated preview. See [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme).
+
+## Gallery
+
+The default build includes **26 original vector styles**. The optional **Fancy Orb** collection includes 11 glass presets and is enabled only in an explicitly authorized build. See [attribution](ATTRIBUTION.md).
+
+![Orbprint's style gallery with blue, gold, and violet orb examples](docs/media/orbprint-gallery.webp)
+
+## Developer setup
+
+Use **Node.js 24.x**:
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+The default build creates `dist-vector/`, without the optional Fancy Orb shader or its derivative assets. Deploy only the reviewed release artifact, not this source tree. See the [launch runbook](LAUNCH.md) for protected preview setup, isolated database configuration, and release checks.
+
+### Preview limits
+
+- The protected visual-only preview generates downloads locally. It does not publish image links or upload artwork.
+- A database-backed preview can test versioned SVG links and, when enabled, durable PNG storage. Preview URLs require authentication and cannot serve images to a public GitHub profile.
+- Static exports are recommended. Animated SVG is experimental; GitHub image-proxy playback has not been verified.
