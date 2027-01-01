@@ -2,11 +2,11 @@
 
 **Your code has a signature.** Turn a public GitHub profile into a piece of generative artwork for the profile README you already have.
 
-No GitHub sign-in. No private repository access. Nothing is posted to GitHub for you.
+**[Create your orb at orbprint.vercel.app](https://orbprint.vercel.app/)** · Free public pilot for noncommercial use.
 
-**[Open the hosted preview](https://orbprint.vercel.app)** · Protected staged beta. Authentication is required; this is not a public launch.
+No account or GitHub sign-in. No private repository access. Nothing is posted to GitHub for you.
 
-[See it on GitHub](#github-profile-preview) · [See the demo](#demo) · [Add an orb to GitHub](#add-it-to-your-github-profile) · [Gallery](#gallery) · [Developer setup](#developer-setup)
+[See it on GitHub](#github-profile-preview) · [See the live demo](#live-demo) · [Add an orb to GitHub](#add-it-to-your-github-profile) · [Gallery](#gallery) · [Privacy & support](#privacy-and-support) · [Developer setup](#developer-setup)
 
 ![Orbprint landing page with a luminous blue orb and a GitHub profile input](docs/media/orbprint-landing.webp)
 
@@ -18,35 +18,67 @@ Here is how Orbprint could fit into [Ahmed's existing GitHub profile](https://gi
 
 **Local visual mockup only.** This shows a proposed placement using the public profile and existing static hero fallback. The live GitHub profile README has not been edited.
 
-## Demo
+## Live demo
 
-In the preview, click **Try a fictional example**, then **Generate for me**. Orbprint creates an orb for the fictional profile `@nova-labs`. Try **Change orb** to choose another style, then switch between **Dark Card** and **Transparent Card** to see how the artwork looks before downloading.
+Both artworks below are served directly from the live Orbprint website. They are **fictional demo artwork**, not changes to Ahmed's profile.
+
+<p align="center">
+  <a href="https://orbprint.vercel.app/orb/WzQsIjQyOCIsIm5vdmEtbGFicyIsdHJ1ZSxbIlR5cGVTY3JpcHQiLCJSdXN0IiwiVHlwZVNjcmlwdCIsIkphdmFTY3JpcHQiLCJQeXRob24iXSx7ImJ1aWxkIjoiaW50ZXJmYWNlcyIsImF0bW9zcGhlcmUiOiJhdXRvIiwiZmxvdyI6ImZsdWlkIiwicHJlc2VuY2UiOiJiYWxhbmNlZCJ9LGZhbHNlLGZhbHNlXQ.svg"><img src="https://orbprint.vercel.app/orb/WzQsIjQyOCIsIm5vdmEtbGFicyIsdHJ1ZSxbIlR5cGVTY3JpcHQiLCJSdXN0IiwiVHlwZVNjcmlwdCIsIkphdmFTY3JpcHQiLCJQeXRob24iXSx7ImJ1aWxkIjoiaW50ZXJmYWNlcyIsImF0bW9zcGhlcmUiOiJhdXRvIiwiZmxvdyI6ImZsdWlkIiwicHJlc2VuY2UiOiJiYWxhbmNlZCJ9LGZhbHNlLGZhbHNlXQ.svg" width="245" alt="Hosted fictional Orbprint vector SVG artwork"></a>
+  <a href="https://orbprint.vercel.app/glass/8adc10c562df572b3acddb214ccb776cf62c1315aff3e87a71ea6084a03a9e46.png"><img src="https://orbprint.vercel.app/glass/8adc10c562df572b3acddb214ccb776cf62c1315aff3e87a71ea6084a03a9e46.png" width="245" alt="Hosted fictional Fancy Orb glass PNG artwork"></a>
+</p>
+
+<p align="center"><strong>Orbprint vector (SVG)</strong> · <strong>Fancy Orb glass (PNG)</strong></p>
+
+[Create a fictional orb yourself](https://orbprint.vercel.app/). Click **Try a fictional example**, then **Generate for me**. Orbprint creates an orb for the fictional profile `@nova-labs`. Try **Change orb** to choose another style, then switch between **Dark Card** and **Transparent Card**.
 
 ![Orbprint's fictional demo showing a gold orb, style controls, and PNG and SVG export options](docs/media/orbprint-demo.webp)
 
-Screenshots show the actual local preview build. The hosted beta has been verified for protected vector image links, synthetic PNG storage and retrieval, and a blocked cross-origin upload. Public access and GitHub image-proxy rendering are not yet verified.
+The interface screenshots show the actual local preview build. The hosted pilot has been tested signed out for generation, vector SVG delivery, public Glass PNG publishing and retrieval. Static images are recommended; animated SVG rendering in GitHub is experimental and not promised.
 
 ## Make it yours
 
 1. **Start with a profile.** Enter your public GitHub username or profile URL. Orbprint uses your public account ID and a limited sample of repository languages.
 2. **Choose an approach.** **Generate for me** picks a starting style from that sample. **Make it my own** lets you choose the style and creative settings.
-3. **Keep the artwork.** Export a static image. The orb is a visual signature, not a score, personality profile, or verified identity.
+3. **Keep the artwork.** Copy a hosted README embed or download your artwork. The orb is a visual signature, not a score, personality profile, or verified identity.
 
 ## Add it to your GitHub profile
 
-Download your image and commit it to the repository whose name matches your GitHub username. Reference the file from that repo's `README.md`:
+For an Orbprint vector, copy the hosted Markdown. For a Fancy Orb glass design, select **Publish publicly** to create the hosted PNG link; a managed Cloudflare Turnstile check is used only when publishing a public Glass image. Paste the Markdown into the profile repository whose name matches your GitHub username.
+
+For example, this is the fictional hosted SVG above:
+
+```markdown
+![My developer orb](https://orbprint.vercel.app/orb/WzQsIjQyOCIsIm5vdmEtbGFicyIsdHJ1ZSxbIlR5cGVTY3JpcHQiLCJSdXN0IiwiVHlwZVNjcmlwdCIsIkphdmFTY3JpcHQiLCJQeXRob24iXSx7ImJ1aWxkIjoiaW50ZXJmYWNlcyIsImF0bW9zcGhlcmUiOiJhdXRvIiwiZmxvdyI6ImZsdWlkIiwicHJlc2VuY2UiOiJiYWxhbmNlZCJ9LGZhbHNlLGZhbHNlXQ.svg)
+```
+
+And the hosted fictional Glass PNG:
+
+```markdown
+![My glass orb](https://orbprint.vercel.app/glass/8adc10c562df572b3acddb214ccb776cf62c1315aff3e87a71ea6084a03a9e46.png)
+```
+
+Replace the example links with your own generated links. Alternatively, download a static image and commit it alongside your README:
 
 ```markdown
 ![My developer orb](./assets/my-orb.png)
 ```
 
-Use your actual filename and path. This method doesn't depend on Orbprint hosting or GitHub fetching an authenticated preview. See [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme).
+The repo-owned file option does not depend on Orbprint hosting. See [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme).
 
 ## Gallery
 
-The default build includes **26 original vector styles**. The optional **Fancy Orb** collection includes 11 glass presets and is enabled only in an explicitly authorized build. See [attribution](ATTRIBUTION.md).
+The live pilot offers two collections: **26 original Orbprint vector styles** and **11 Fancy Orb glass presets**. The default source build omits Fancy Orb; see [attribution](ATTRIBUTION.md).
 
 ![Orbprint's style gallery with blue, gold, and violet orb examples](docs/media/orbprint-gallery.webp)
+
+## Privacy and support
+
+- Orbprint uses public GitHub account and sampled repository-language metadata. SVG links encode the public snapshot and selected style.
+- Glass artwork stays on your device until you explicitly publish it. Published PNGs are available to anyone with the link. Do not publish private or unauthorized material.
+- The managed Turnstile check is loaded only when publishing Glass PNGs. The free pilot caps accepted Glass uploads at **20 per day globally** and **200 distinct stored PNGs** (100 MiB total), with additional per-address and abuse-prevention limits. Available capacity, delivery and retention are not guaranteed.
+- Images may be removed for abuse or when a removal request is approved. Previously downloaded and cached copies cannot be recalled.
+
+See the site's [public artwork and privacy information](https://orbprint.vercel.app/#hosting-privacy). Questions, abuse reports or removal requests: [hi@attafii.dev](mailto:hi@attafii.dev).
 
 ## Developer setup
 
@@ -58,10 +90,6 @@ npm test
 npm run build
 ```
 
-The default build creates `dist-vector/`, without the optional Fancy Orb shader or its derivative assets. Deploy only the reviewed release artifact, not this source tree. See the [launch runbook](LAUNCH.md) for protected preview setup, isolated database configuration, and release checks.
+The default build creates `dist-vector/`, without the optional Fancy Orb shader or its derivative assets. Deploy only the reviewed release artifact, not this source tree. Read the [launch runbook](LAUNCH.md) for protected preview setup and the [public launch procedure](docs/PUBLIC_LAUNCH.md) for the reviewed public deployment, security limits, and operator controls.
 
-### Preview limits
-
-- The protected visual-only preview generates downloads locally. It does not publish image links or upload artwork.
-- The database-backed staging preview has passed SVG link and synthetic PNG storage checks. Its staging database is scheduled to expire January 8, 2027. Preview URLs require authentication and cannot serve images to a public GitHub profile.
-- Static exports are recommended. Animated SVG is experimental; GitHub image-proxy playback has not been verified.
+The live public pilot is distinct from authenticated staging and preview deployments. Its source repository remains private. Animated SVG playback in GitHub is experimental; static exports and links are recommended.
